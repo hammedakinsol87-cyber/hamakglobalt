@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   BookOpen,
@@ -28,7 +28,8 @@ import {
   MessageSquare,
   Bell,
   Circle,
-  CheckCheck
+  CheckCheck,
+  Users
 } from 'lucide-react';
 
 // Silent Backend Configuration (Zero backend branding exposed in UI)
@@ -2626,37 +2627,15 @@ const RAW_SUBJECTS = [
 
 const SUBJECTS_CATALOG = RAW_SUBJECTS.map(buildSubjectCurriculum);
 
-// Seeded fellow students so chat/presence works immediately and updates live
-const INITIAL_FELLOW_STUDENTS = [
-  {
-    id: 'student-amina',
-    name: 'Amina Okafor',
-    track: 'STEM & Mathematics',
-    online: true,
-    lastSeenIso: new Date().toISOString()
-  },
-  {
-    id: 'student-tunde',
-    name: 'Tunde Adeyemi',
-    track: 'Computer Science & Statistics',
-    online: true,
-    lastSeenIso: new Date().toISOString()
-  },
-  {
-    id: 'student-chidinma',
-    name: 'Chidinma Nwosu',
-    track: 'Humanities & Law',
-    online: false,
-    lastSeenIso: new Date(Date.now() - 1000 * 60 * 18).toISOString()
-  },
-  {
-    id: 'student-ibrahim',
-    name: 'Ibrahim Musa',
-    track: 'Economics & Accounting',
-    online: false,
-    lastSeenIso: new Date(Date.now() - 1000 * 60 * 54).toISOString()
-  }
-];
+const ONLINE_STALE_MS = 2 * 60 * 1000; // 2 minutes without heartbeat counts as offline
+
+function isStudentCurrentlyOnline(row, livePresenceIds) {
+  if (!row) return false;
+  if (livePresenceIds.has(row.user_id)) return true;
+  if (!row.is_online) return false;
+  if (!row.last_seen_at) return false;
+  return Date.now() - new Date(row.last_seen_at).getTime() <= ONLINE_STALE_MS;
+}
 
 function formatLastSeen(isoString, isOnline) {
   if (isOnline) return 'Online now';
@@ -2671,11 +2650,13 @@ function formatLastSeen(isoString, isOnline) {
 }
 
 function formatMessageTime(isoString) {
+  if (!isoString) return '';
   const d = new Date(isoString);
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatFullSentStamp(isoString) {
+  if (!isoString) return '';
   const d = new Date(isoString);
   return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString([], {
     hour: '2-digit',
@@ -2722,7 +2703,7 @@ function generateAcademicResponse(prompt, activeSubject) {
   ) {
     return (
       `**What is English?**\n\n` +
-      `• **Definition**: **English** is a West Germanic language within the Indo-European language family that originated in early medieval Britain and is now spoken globally as a first, second, and foreign language.\n` +
+      `• **Definition**: **English** is a West Germanic language within the Indo-European language family that originated in early medieval Britain and is now spoken worldwide as a first, second, and foreign language.\n` +
       `• **Global Role**: It functions widely as an international *lingua franca* across global business, science, academia, aviation, diplomacy, and digital communication.\n` +
       `• **Grammar & Writing**: Written in the 26-letter Latin alphabet, standard English typically uses **Subject–Verb–Object (SVO)** word order and draws vocabulary from Germanic roots alongside heavy lexical influence from French, Latin, and Greek.\n` +
       `• **Four Core Pillars**: Proficiency spans **reading**, **writing**, **speaking**, and **listening**.\n\n` +
@@ -2771,7 +2752,7 @@ function generateAcademicResponse(prompt, activeSubject) {
     );
   }
 
-  // 5. Match against study/exam questions across all 22 subjects
+  // 5. Match against study/exam questions across subjects
   for (const subj of SUBJECTS_CATALOG) {
     for (const item of subj.studyQuestions) {
       const qWords = item.q
@@ -2889,7 +2870,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSubject, setActiveSubject] = useState(null);
-  const [studyMode, setStudyMode] = useState('notes'); // 'notes' | 'study-qs' | 'exam' | 'result'
+  const [studyMode, setStudyMode] = useState('notes');
 
   // Study Questions Reveal State
   const [revealedStudyQs, setRevealedStudyQs] = useState({});
@@ -2901,61 +2882,19 @@ export default function App() {
   const [examResult, setExamResult] = useState(null);
   const [timeLeft, setTimeLeft] = useState(2100);
 
-  // Student Chat, Online Presence, Timestamps & Notifications State
-  const [students, setStudents] = useState(INITIAL_FELLOW_STUDENTS);
-  const [selectedPeerId, setSelectedPeerId] = useState(INITIAL_FELLOW_STUDENTS[0].id);
+  // Real Registered Students, Live Presence, Real Messages & Real Notifications State (NO DEMO DATA)
+  const [registeredStudents, setRegisteredStudents] = useState([]);
+  const [livePresenceIds, setLivePresenceIds] = useState(() => new Set());
+  const [loadingDirectory, setLoadingDirectory] = useState(false);
+  const [selectedPeerId, setSelectedPeerId] = useState(null);
   const [peerFilter, setPeerFilter] = useState('all'); // 'all' | 'online'
-  const [chatThreads, setChatThreads] = useState(() => {
-    try {
-      const saved = localStorage.getItem('hamak_chat_threads');
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore storage errors
-    }
-    const now = Date.now();
-    return {
-      'student-amina': [
-        {
-          id: 'msg-init-1',
-          senderId: 'student-amina',
-          senderName: 'Amina Okafor',
-          text: 'Hey! Have you gone through the 10 Mathematics study questions before taking the 30-question exam?',
-          sentAt: new Date(now - 1000 * 60 * 12).toISOString()
-        }
-      ],
-      'student-tunde': [
-        {
-          id: 'msg-init-2',
-          senderId: 'student-tunde',
-          senderName: 'Tunde Adeyemi',
-          text: 'Binary search is O(log n) and Merge Sort is O(n log n) in the worst case—good to keep in mind for the CS exam.',
-          sentAt: new Date(now - 1000 * 60 * 28).toISOString()
-        }
-      ],
-      'student-chidinma': [],
-      'student-ibrahim': []
-    };
-  });
+  const [peerSearch, setPeerSearch] = useState('');
+  const [messages, setMessages] = useState([]); // Real rows from public.student_messages
   const [peerMessageInput, setPeerMessageInput] = useState('');
-  const [notifications, setNotifications] = useState(() => {
-    try {
-      const saved = localStorage.getItem('hamak_chat_notifications');
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return [
-      {
-        id: 'notif-init-1',
-        peerId: 'student-amina',
-        peerName: 'Amina Okafor',
-        preview: 'Hey! Have you gone through the 10 Mathematics study questions...',
-        sentAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
-        read: false
-      }
-    ];
-  });
+  const [sendingMessage, setSendingMessage] = useState(false);
+  const [chatError, setChatError] = useState('');
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
+  const [, setClockTick] = useState(0);
   const peerChatEndRef = useRef(null);
 
   // AI Tutor State
@@ -2969,108 +2908,110 @@ export default function App() {
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const chatEndRef = useRef(null);
 
-  const currentUserId = user?.id || 'guest-student';
   const displayName = studentName || (user?.email ? user.email.split('@')[0] : 'Distinguished Student');
 
-  // Persist chat threads & notifications locally and keep last-seen timestamps updated
+  // Periodic 30s tick so relative "Last seen Xm ago" timestamps stay fresh
   useEffect(() => {
+    const interval = setInterval(() => setClockTick((t) => t + 1), 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Upsert current authenticated user's online / offline presence in `student_presence`
+  const syncMyPresence = useCallback(async (authUser, nameOverride, onlineFlag) => {
+    if (!authUser) return;
+    const resolvedName =
+      (nameOverride || authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || 'Student').trim();
+    const nowIso = new Date().toISOString();
+
     try {
-      localStorage.setItem('hamak_chat_threads', JSON.stringify(chatThreads));
+      await cloudClient.from('student_presence').upsert(
+        {
+          user_id: authUser.id,
+          display_name: resolvedName,
+          is_online: onlineFlag,
+          last_seen_at: nowIso,
+          updated_at: nowIso
+        },
+        { onConflict: 'user_id' }
+      );
     } catch {
-      // ignore
+      // Ignore network hiccup; next heartbeat retries
     }
-  }, [chatThreads]);
+  }, []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('hamak_chat_notifications', JSON.stringify(notifications));
-    } catch {
-      // ignore
+  // Load all real registered students (excluding self) from `student_presence`
+  const fetchRegisteredStudents = useCallback(async (myUserId) => {
+    if (!myUserId) {
+      setRegisteredStudents([]);
+      return;
     }
-  }, [notifications]);
-
-  // Realtime Presence channel for live online/offline status & incoming peer messages
-  useEffect(() => {
-    let channel;
+    setLoadingDirectory(true);
     try {
-      channel = cloudClient.channel('hamak-student-room', {
-        config: { presence: { key: currentUserId } }
-      });
+      const { data, error } = await cloudClient
+        .from('student_presence')
+        .select('user_id, display_name, is_online, last_seen_at, updated_at')
+        .neq('user_id', myUserId)
+        .order('last_seen_at', { ascending: false });
 
-      channel
-        .on('presence', { event: 'sync' }, () => {
-          const presenceState = channel.presenceState();
-          const onlineIds = new Set(Object.keys(presenceState));
-          setStudents((prev) =>
-            prev.map((s) =>
-              onlineIds.has(s.id)
-                ? { ...s, online: true, lastSeenIso: new Date().toISOString() }
-                : s
-            )
-          );
-        })
-        .on('broadcast', { event: 'peer_message' }, ({ payload }) => {
-          if (!payload || payload.senderId === currentUserId) return;
-          const peerId = payload.senderId;
-          const sentAt = payload.sentAt || new Date().toISOString();
-
-          setStudents((prev) =>
-            prev.map((s) =>
-              s.id === peerId ? { ...s, online: true, lastSeenIso: sentAt } : s
-            )
-          );
-
-          setChatThreads((prev) => {
-            const existing = prev[peerId] || [];
-            if (existing.some((m) => m.id === payload.id)) return prev;
-            return {
-              ...prev,
-              [peerId]: [
-                ...existing,
-                {
-                  id: payload.id,
-                  senderId: peerId,
-                  senderName: payload.senderName || 'Classmate',
-                  text: payload.text,
-                  sentAt
-                }
-              ]
-            };
-          });
-
-          const isViewingThisThread = activeTab === 'chat' && selectedPeerId === peerId;
-          setNotifications((prev) => [
-            {
-              id: `notif-${payload.id}`,
-              peerId,
-              peerName: payload.senderName || 'Classmate',
-              preview: payload.text,
-              sentAt,
-              read: isViewingThisThread
-            },
-            ...prev
-          ]);
-        })
-        .subscribe(async (status) => {
-          if (status === 'SUBSCRIBED') {
-            await channel.track({
-              userId: currentUserId,
-              name: displayName,
-              online_at: new Date().toISOString()
-            });
-          }
+      if (!error && Array.isArray(data)) {
+        setRegisteredStudents(data);
+        setSelectedPeerId((prev) => {
+          if (prev && data.some((s) => s.user_id === prev)) return prev;
+          return data.length > 0 ? data[0].user_id : null;
         });
-    } catch {
-      // Realtime channel optional fallback
-    }
-
-    return () => {
-      if (channel) {
-        cloudClient.removeChannel(channel);
       }
-    };
-  }, [currentUserId, displayName, activeTab, selectedPeerId]);
+    } finally {
+      setLoadingDirectory(false);
+    }
+  }, []);
 
+  // Load real direct messages involving the signed-in user from `student_messages`
+  const fetchUserMessages = useCallback(async (myUserId) => {
+    if (!myUserId) {
+      setMessages([]);
+      return;
+    }
+    try {
+      const { data, error } = await cloudClient
+        .from('student_messages')
+        .select('id, sender_id, recipient_id, body, sent_at, read_at')
+        .or(`sender_id.eq.${myUserId},recipient_id.eq.${myUserId}`)
+        .order('sent_at', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        setMessages(data);
+      }
+    } catch {
+      // Ignore transient fetch errors
+    }
+  }, []);
+
+  // Mark incoming messages from a specific peer as read in `student_messages`
+  const markThreadAsRead = useCallback(async (myUserId, peerId) => {
+    if (!myUserId || !peerId) return;
+    const nowIso = new Date().toISOString();
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.sender_id === peerId && m.recipient_id === myUserId && !m.read_at
+          ? { ...m, read_at: nowIso }
+          : m
+      )
+    );
+
+    try {
+      await cloudClient
+        .from('student_messages')
+        .update({ read_at: nowIso })
+        .eq('sender_id', peerId)
+        .eq('recipient_id', myUserId)
+        .is('read_at', null);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  // Initialize Auth Session
   useEffect(() => {
     let mounted = true;
 
@@ -3086,6 +3027,11 @@ export default function App() {
             'Scholar';
           setStudentName(metaName);
           await loadStudentProgress(currentUser.id);
+          await syncMyPresence(currentUser, metaName, true);
+          await Promise.all([
+            fetchRegisteredStudents(currentUser.id),
+            fetchUserMessages(currentUser.id)
+          ]);
         } else {
           const localSaved = localStorage.getItem('hamak_guest_progress');
           if (localSaved) setProgress(JSON.parse(localSaved));
@@ -3108,9 +3054,18 @@ export default function App() {
           'Scholar';
         setStudentName(metaName);
         await loadStudentProgress(session.user.id);
+        await syncMyPresence(session.user, metaName, true);
+        await Promise.all([
+          fetchRegisteredStudents(session.user.id),
+          fetchUserMessages(session.user.id)
+        ]);
       } else {
         setUser(null);
         setStudentName('');
+        setRegisteredStudents([]);
+        setMessages([]);
+        setSelectedPeerId(null);
+        setLivePresenceIds(new Set());
       }
     });
 
@@ -3118,7 +3073,130 @@ export default function App() {
       mounted = false;
       listener?.subscription?.unsubscribe();
     };
-  }, []);
+  }, [syncMyPresence, fetchRegisteredStudents, fetchUserMessages]);
+
+  // Heartbeat & Tab-Close / Visibility Offline Tracking for Real Registered Users
+  useEffect(() => {
+    if (!user) return;
+
+    const heartbeat = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        syncMyPresence(user, studentName, true);
+      }
+    }, 25000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        syncMyPresence(user, studentName, false);
+      } else {
+        syncMyPresence(user, studentName, true);
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      syncMyPresence(user, studentName, false);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [user, studentName, syncMyPresence]);
+
+  // Realtime Postgres + Presence Subscription for Real Users, Last Seen & Incoming Messages
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = cloudClient
+      .channel('hamak-live-students', {
+        config: { presence: { key: user.id } }
+      })
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState();
+        setLivePresenceIds(new Set(Object.keys(state)));
+      })
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'student_presence' },
+        (payload) => {
+          const row = payload.new;
+          if (!row || row.user_id === user.id) return;
+          setRegisteredStudents((prev) => {
+            const exists = prev.some((s) => s.user_id === row.user_id);
+            if (exists) {
+              return prev.map((s) => (s.user_id === row.user_id ? row : s));
+            }
+            return [row, ...prev];
+          });
+          setSelectedPeerId((prev) => prev || row.user_id);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'student_messages' },
+        (payload) => {
+          const msg = payload.new;
+          if (!msg) return;
+          if (msg.sender_id !== user.id && msg.recipient_id !== user.id) return;
+
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === msg.id)) return prev;
+            return [...prev, msg];
+          });
+
+          // If incoming message and we are currently viewing this peer thread, mark read immediately
+          if (msg.recipient_id === user.id && activeTab === 'chat' && selectedPeerId === msg.sender_id) {
+            markThreadAsRead(user.id, msg.sender_id);
+          } else if (
+            msg.recipient_id === user.id &&
+            typeof window !== 'undefined' &&
+            'Notification' in window &&
+            Notification.permission === 'granted' &&
+            document.visibilityState !== 'visible'
+          ) {
+            new Notification('New Message on Hamak Global', { body: msg.body });
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'student_messages' },
+        (payload) => {
+          const updated = payload.new;
+          if (!updated) return;
+          setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+        }
+      )
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.track({
+            user_id: user.id,
+            display_name: displayName,
+            online_at: new Date().toISOString()
+          });
+        }
+      });
+
+    return () => {
+      cloudClient.removeChannel(channel);
+    };
+  }, [user, displayName, activeTab, selectedPeerId, markThreadAsRead]);
+
+  // Mark incoming messages read when opening a chat thread
+  useEffect(() => {
+    if (user && activeTab === 'chat' && selectedPeerId) {
+      const hasUnread = messages.some(
+        (m) => m.sender_id === selectedPeerId && m.recipient_id === user.id && !m.read_at
+      );
+      if (hasUnread) {
+        markThreadAsRead(user.id, selectedPeerId);
+      }
+    }
+  }, [user, activeTab, selectedPeerId, messages, markThreadAsRead]);
 
   const loadStudentProgress = async (userId) => {
     try {
@@ -3185,129 +3263,118 @@ export default function App() {
 
   useEffect(() => {
     peerChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatThreads, selectedPeerId, activeTab]);
+  }, [messages, selectedPeerId, activeTab]);
 
-  // Mark notifications from a peer as read when opening their chat thread
-  useEffect(() => {
-    if (activeTab === 'chat' && selectedPeerId) {
-      setNotifications((prev) =>
-        prev.map((n) => (n.peerId === selectedPeerId ? { ...n, read: true } : n))
-      );
-    }
-  }, [activeTab, selectedPeerId]);
+  // Derived Real Student Directory, Online Counts & Real Unread Notifications
+  const studentLookup = useMemo(() => {
+    const map = {};
+    registeredStudents.forEach((s) => {
+      map[s.user_id] = s;
+    });
+    return map;
+  }, [registeredStudents]);
 
-  const unreadNotificationsCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
-    [notifications]
+  const onlineStudentsCount = useMemo(
+    () => registeredStudents.filter((s) => isStudentCurrentlyOnline(s, livePresenceIds)).length,
+    [registeredStudents, livePresenceIds]
   );
 
   const visibleStudents = useMemo(() => {
-    if (peerFilter === 'online') {
-      return students.filter((s) => s.online);
-    }
-    return students;
-  }, [students, peerFilter]);
+    return registeredStudents.filter((s) => {
+      const online = isStudentCurrentlyOnline(s, livePresenceIds);
+      if (peerFilter === 'online' && !online) return false;
+      if (peerSearch.trim()) {
+        const name = (s.display_name || '').toLowerCase();
+        if (!name.includes(peerSearch.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+  }, [registeredStudents, livePresenceIds, peerFilter, peerSearch]);
 
   const activePeer = useMemo(
-    () => students.find((s) => s.id === selectedPeerId) || students[0],
-    [students, selectedPeerId]
+    () => registeredStudents.find((s) => s.user_id === selectedPeerId) || null,
+    [registeredStudents, selectedPeerId]
   );
 
-  const activePeerMessages = useMemo(
-    () => (activePeer ? chatThreads[activePeer.id] || [] : []),
-    [chatThreads, activePeer]
-  );
-
-  const togglePeerOnlineStatus = (peerId) => {
-    const nowIso = new Date().toISOString();
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === peerId
-          ? {
-              ...s,
-              online: !s.online,
-              lastSeenIso: nowIso
-            }
-          : s
-      )
+  const activePeerMessages = useMemo(() => {
+    if (!user || !activePeer) return [];
+    return messages.filter(
+      (m) =>
+        (m.sender_id === user.id && m.recipient_id === activePeer.user_id) ||
+        (m.sender_id === activePeer.user_id && m.recipient_id === user.id)
     );
+  }, [messages, user, activePeer]);
+
+  // Real incoming notifications derived strictly from incoming `student_messages`
+  const incomingNotifications = useMemo(() => {
+    if (!user) return [];
+    return messages
+      .filter((m) => m.recipient_id === user.id)
+      .slice()
+      .sort((a, b) => new Date(b.sent_at).getTime() - new Date(a.sent_at).getTime())
+      .slice(0, 25);
+  }, [messages, user]);
+
+  const unreadNotificationsCount = useMemo(
+    () => incomingNotifications.filter((m) => !m.read_at).length,
+    [incomingNotifications]
+  );
+
+  const handleMarkAllNotificationsRead = async () => {
+    if (!user) return;
+    const nowIso = new Date().toISOString();
+    setMessages((prev) =>
+      prev.map((m) => (m.recipient_id === user.id && !m.read_at ? { ...m, read_at: nowIso } : m))
+    );
+    try {
+      await cloudClient
+        .from('student_messages')
+        .update({ read_at: nowIso })
+        .eq('recipient_id', user.id)
+        .is('read_at', null);
+    } catch {
+      // Ignore
+    }
   };
 
   const handleSendPeerMessage = async (e) => {
     e.preventDefault();
+    setChatError('');
+    if (!user) {
+      setAuthMode('login');
+      setAuthModalOpen(true);
+      return;
+    }
     const trimmed = peerMessageInput.trim();
-    if (!trimmed || !activePeer) return;
+    if (!trimmed || !activePeer || sendingMessage) return;
 
-    const sentAt = new Date().toISOString();
-    const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-    const outgoingMsg = {
-      id: msgId,
-      senderId: currentUserId,
-      senderName: displayName,
-      text: trimmed,
-      sentAt
-    };
-
-    setChatThreads((prev) => ({
-      ...prev,
-      [activePeer.id]: [...(prev[activePeer.id] || []), outgoingMsg]
-    }));
+    setSendingMessage(true);
     setPeerMessageInput('');
 
-    // Broadcast over realtime channel if connected
     try {
-      await cloudClient.channel('hamak-student-room').send({
-        type: 'broadcast',
-        event: 'peer_message',
-        payload: {
-          ...outgoingMsg,
-          recipientId: activePeer.id
-        }
-      });
+      const { data, error } = await cloudClient
+        .from('student_messages')
+        .insert({
+          sender_id: user.id,
+          recipient_id: activePeer.user_id,
+          body: trimmed
+        })
+        .select('id, sender_id, recipient_id, body, sent_at, read_at')
+        .single();
+
+      if (error) {
+        setChatError(error.message || 'Could not send message.');
+        setPeerMessageInput(trimmed);
+      } else if (data) {
+        setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
+        await syncMyPresence(user, studentName, true);
+      }
     } catch {
-      // Local thread already updated
+      setChatError('Network error while sending message.');
+      setPeerMessageInput(trimmed);
+    } finally {
+      setSendingMessage(false);
     }
-  };
-
-  const handleSimulatePeerReply = () => {
-    if (!activePeer) return;
-    const sentAt = new Date().toISOString();
-    const msgId = `reply-${Date.now()}`;
-    const replyText = `Thanks for reaching out! I'm reviewing the study questions and getting ready for the 30-question ${activePeer.track.split('&')[0].trim()} exam.`;
-
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === activePeer.id ? { ...s, online: true, lastSeenIso: sentAt } : s
-      )
-    );
-
-    setChatThreads((prev) => ({
-      ...prev,
-      [activePeer.id]: [
-        ...(prev[activePeer.id] || []),
-        {
-          id: msgId,
-          senderId: activePeer.id,
-          senderName: activePeer.name,
-          text: replyText,
-          sentAt
-        }
-      ]
-    }));
-
-    const isCurrentlyViewing = activeTab === 'chat' && selectedPeerId === activePeer.id;
-    setNotifications((prev) => [
-      {
-        id: `notif-${msgId}`,
-        peerId: activePeer.id,
-        peerName: activePeer.name,
-        preview: replyText,
-        sentAt,
-        read: isCurrentlyViewing
-      },
-      ...prev
-    ]);
   };
 
   const handleAuthSubmit = async (e) => {
@@ -3318,7 +3385,7 @@ export default function App() {
     try {
       if (authMode === 'register') {
         if (!authFullName.trim()) {
-          setAuthError('Please enter your full name for your certificates.');
+          setAuthError('Please enter your full name for your certificates and student profile.');
           setAuthLoading(false);
           return;
         }
@@ -3335,6 +3402,8 @@ export default function App() {
           setUser(data.user);
           setStudentName(authFullName.trim());
           await persistStudentProgress(progress, data.user, authFullName.trim());
+          await syncMyPresence(data.user, authFullName.trim(), true);
+          await fetchRegisteredStudents(data.user.id);
           setAuthModalOpen(false);
           setAuthEmail('');
           setAuthPassword('');
@@ -3355,6 +3424,11 @@ export default function App() {
             'Scholar';
           setStudentName(name);
           await loadStudentProgress(data.user.id);
+          await syncMyPresence(data.user, name, true);
+          await Promise.all([
+            fetchRegisteredStudents(data.user.id),
+            fetchUserMessages(data.user.id)
+          ]);
           setAuthModalOpen(false);
           setAuthEmail('');
           setAuthPassword('');
@@ -3368,10 +3442,17 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    if (user) {
+      await syncMyPresence(user, studentName, false);
+    }
     await cloudClient.auth.signOut();
     setUser(null);
     setStudentName('');
     setProgress({});
+    setRegisteredStudents([]);
+    setMessages([]);
+    setSelectedPeerId(null);
+    setLivePresenceIds(new Set());
   };
 
   const categories = useMemo(() => {
@@ -3483,8 +3564,6 @@ export default function App() {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const onlineStudentsCount = students.filter((s) => s.online).length;
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-600 selection:text-white">
       <style>{`
@@ -3542,7 +3621,13 @@ export default function App() {
               Subjects ({SUBJECTS_CATALOG.length})
             </button>
             <button
-              onClick={() => setActiveTab('chat')}
+              onClick={() => {
+                setActiveTab('chat');
+                if (user) {
+                  fetchRegisteredStudents(user.id);
+                  fetchUserMessages(user.id);
+                }
+              }}
               className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
                 activeTab === 'chat'
                   ? 'bg-white text-indigo-700 shadow-sm'
@@ -3551,9 +3636,11 @@ export default function App() {
             >
               <MessageSquare className="w-4 h-4" />
               Student Chat
-              <span className="px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-100 text-emerald-700 font-bold">
-                {onlineStudentsCount} online
-              </span>
+              {user && (
+                <span className="px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-100 text-emerald-700 font-bold">
+                  {onlineStudentsCount} online
+                </span>
+              )}
             </button>
             <button
               onClick={() => setActiveTab('certificates')}
@@ -3585,7 +3672,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            {/* Notification Bell & Popover */}
+            {/* Real Notification Bell & Popover */}
             <div className="relative">
               <button
                 type="button"
@@ -3594,7 +3681,7 @@ export default function App() {
                 className="relative p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
               >
                 <Bell className="w-4 h-4" />
-                {unreadNotificationsCount > 0 && (
+                {user && unreadNotificationsCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center">
                     {unreadNotificationsCount}
                   </span>
@@ -3605,58 +3692,78 @@ export default function App() {
                 <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
                   <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                      Chat Notifications ({unreadNotificationsCount} unread)
+                      Notifications {user ? `(${unreadNotificationsCount} unread)` : ''}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-                      }
-                      className="text-xs font-semibold text-indigo-600 hover:underline"
-                    >
-                      Mark all read
-                    </button>
+                    {user && unreadNotificationsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllNotificationsRead}
+                        className="text-xs font-semibold text-indigo-600 hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                    {notifications.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-500">
-                        No notifications yet.
-                      </div>
-                    ) : (
-                      notifications.map((n) => (
+                    {!user ? (
+                      <div className="p-6 text-center space-y-2">
+                        <p className="text-xs text-slate-600">
+                          Sign in to receive real-time message notifications from registered students.
+                        </p>
                         <button
-                          key={n.id}
                           type="button"
                           onClick={() => {
-                            setSelectedPeerId(n.peerId);
-                            setNotifications((prev) =>
-                              prev.map((item) => (item.id === n.id ? { ...item, read: true } : item))
-                            );
                             setNotifPopoverOpen(false);
-                            setActiveTab('chat');
+                            setAuthMode('login');
+                            setAuthModalOpen(true);
                           }}
-                          className={`w-full text-left p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-2.5 ${
-                            !n.read ? 'bg-indigo-50/50' : ''
-                          }`}
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold"
                         >
-                          <span
-                            className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                              !n.read ? 'bg-indigo-600' : 'bg-slate-300'
-                            }`}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-slate-900 truncate">
-                                {n.peerName}
-                              </span>
-                              <span className="text-[10px] text-slate-400 shrink-0">
-                                {formatMessageTime(n.sentAt)}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600 truncate mt-0.5">{n.preview}</p>
-                          </div>
+                          Sign In
                         </button>
-                      ))
+                      </div>
+                    ) : incomingNotifications.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-500">
+                        No messages received yet.
+                      </div>
+                    ) : (
+                      incomingNotifications.map((msg) => {
+                        const sender = studentLookup[msg.sender_id];
+                        const senderName = sender?.display_name || 'Registered Student';
+                        const isUnread = !msg.read_at;
+                        return (
+                          <button
+                            key={msg.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPeerId(msg.sender_id);
+                              markThreadAsRead(user.id, msg.sender_id);
+                              setNotifPopoverOpen(false);
+                              setActiveTab('chat');
+                            }}
+                            className={`w-full text-left p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-2.5 ${
+                              isUnread ? 'bg-indigo-50/50' : ''
+                            }`}
+                          >
+                            <span
+                              className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                                isUnread ? 'bg-indigo-600' : 'bg-slate-300'
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-900 truncate">
+                                  {senderName}
+                                </span>
+                                <span className="text-[10px] text-slate-400 shrink-0">
+                                  {formatMessageTime(msg.sent_at)}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600 truncate mt-0.5">{msg.body}</p>
+                            </div>
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -3725,14 +3832,20 @@ export default function App() {
             Subjects ({SUBJECTS_CATALOG.length})
           </button>
           <button
-            onClick={() => setActiveTab('chat')}
+            onClick={() => {
+              setActiveTab('chat');
+              if (user) {
+                fetchRegisteredStudents(user.id);
+                fetchUserMessages(user.id);
+              }
+            }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 ${
               activeTab === 'chat'
                 ? 'bg-indigo-600 text-white'
                 : 'bg-slate-100 text-slate-700'
             }`}
           >
-            Student Chat ({onlineStudentsCount} online)
+            Student Chat {user ? `(${onlineStudentsCount} online)` : ''}
           </button>
           <button
             onClick={() => setActiveTab('certificates')}
@@ -3775,7 +3888,7 @@ export default function App() {
                     </span>
                   </h1>
                   <p className="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
-                    Study structured lessons and 10 study questions per subject, sit 30-question exams derived directly from what you study, chat with online classmates, and earn certificates.
+                    Study structured lessons and 10 study questions per subject, sit 30-question exams derived directly from what you study, chat live with registered classmates, and earn certificates.
                   </p>
                   <div className="pt-2 flex flex-wrap items-center gap-3">
                     {!user && (
@@ -3794,7 +3907,7 @@ export default function App() {
                       className="px-5 py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-emerald-100 font-semibold text-sm transition-all flex items-center gap-2"
                     >
                       <MessageSquare className="w-4 h-4 text-emerald-300" />
-                      Student Chat ({onlineStudentsCount} Online)
+                      Student Chat {user ? `(${onlineStudentsCount} Online)` : ''}
                     </button>
                     <button
                       onClick={() => setActiveTab('tutor')}
@@ -3853,7 +3966,7 @@ export default function App() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 22 subjects..."
+                  placeholder="Search subjects..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -4365,220 +4478,316 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: STUDENT CHAT WITH ONLINE STATUS, LAST SEEN, SENT TIMESTAMPS & NOTIFICATIONS */}
+        {/* TAB 3: REAL REGISTERED STUDENT CHAT (NO DEMO DATA) */}
         {activeTab === 'chat' && (
-          <div className="grid lg:grid-cols-12 gap-6 h-[74vh] min-h-[540px]">
-            {/* Left Sidebar: Online / Offline Students & Last Seen */}
-            <aside className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-              <div className="p-4 border-b border-slate-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-extrabold text-slate-900 text-base">Fellow Students</h2>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {onlineStudentsCount} Online
-                  </span>
+          <>
+            {!user ? (
+              <div className="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4 shadow-sm">
+                <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                  <Users className="w-8 h-8" />
                 </div>
-                <div className="flex gap-2">
+                <h2 className="text-2xl font-extrabold text-slate-900">
+                  Sign In to Join Student Chat
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Only real registered students appear in Student Chat. Create a free account or sign in to see who is online, check last-seen timestamps, and exchange real-time messages.
+                </p>
+                <div className="pt-2 flex items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setPeerFilter('all')}
-                    className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                      peerFilter === 'all'
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                    onClick={() => {
+                      setAuthMode('login');
+                      setAuthError('');
+                      setAuthModalOpen(true);
+                    }}
+                    className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-800 font-bold text-sm hover:bg-slate-50"
                   >
-                    All ({students.length})
+                    Sign In
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPeerFilter('online')}
-                    className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                      peerFilter === 'online'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                    onClick={() => {
+                      setAuthMode('register');
+                      setAuthError('');
+                      setAuthModalOpen(true);
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm"
                   >
-                    Online ({onlineStudentsCount})
+                    Register Free
                   </button>
                 </div>
               </div>
-
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-                {visibleStudents.map((peer) => {
-                  const isSelected = activePeer?.id === peer.id;
-                  const threadMsgs = chatThreads[peer.id] || [];
-                  const lastMsg = threadMsgs[threadMsgs.length - 1];
-                  const peerUnread = notifications.filter(
-                    (n) => n.peerId === peer.id && !n.read
-                  ).length;
-
-                  return (
-                    <button
-                      key={peer.id}
-                      type="button"
-                      onClick={() => setSelectedPeerId(peer.id)}
-                      className={`w-full text-left p-4 transition-colors flex items-start gap-3 ${
-                        isSelected ? 'bg-indigo-50/80' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="relative shrink-0">
-                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm">
-                          {peer.name.charAt(0)}
-                        </div>
-                        <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
-                            peer.online ? 'bg-emerald-500' : 'bg-slate-400'
-                          }`}
-                        />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-slate-900 truncate">
-                            {peer.name}
-                          </span>
-                          {peerUnread > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
-                              {peerUnread}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[11px] font-medium flex items-center gap-1 mt-0.5">
-                          {peer.online ? (
-                            <span className="text-emerald-600 font-semibold">Online now</span>
-                          ) : (
-                            <span className="text-slate-500">
-                              {formatLastSeen(peer.lastSeenIso, peer.online)}
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="text-xs text-slate-500 truncate mt-1">
-                          {lastMsg
-                            ? `${lastMsg.text} • ${formatMessageTime(lastMsg.sentAt)}`
-                            : peer.track}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </aside>
-
-            {/* Right Pane: Active Chat Conversation, Sent Time & Status Controls */}
-            <section className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-              {activePeer && (
-                <>
-                  <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <div className="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center">
-                          {activePeer.name.charAt(0)}
-                        </div>
-                        <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
-                            activePeer.online ? 'bg-emerald-500' : 'bg-slate-400'
-                          }`}
-                        />
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                          {activePeer.name}
-                        </h3>
-                        <p className="text-xs text-slate-600 flex items-center gap-1.5">
-                          <Circle
-                            className={`w-2.5 h-2.5 fill-current ${
-                              activePeer.online ? 'text-emerald-500' : 'text-slate-400'
-                            }`}
-                          />
-                          <span>{formatLastSeen(activePeer.lastSeenIso, activePeer.online)}</span>
-                        </p>
+            ) : (
+              <div className="grid lg:grid-cols-12 gap-6 h-[74vh] min-h-[540px]">
+                {/* Left Sidebar: Real Registered Students, Online Status & Last Seen */}
+                <aside className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+                  <div className="p-4 border-b border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h2 className="font-extrabold text-slate-900 text-base">
+                        Registered Students
+                      </h2>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {onlineStudentsCount} Online
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => fetchRegisteredStudents(user.id)}
+                          title="Refresh students list"
+                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${loadingDirectory ? 'animate-spin' : ''}`} />
+                        </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={peerSearch}
+                        onChange={(e) => setPeerSearch(e.target.value)}
+                        placeholder="Search registered students..."
+                        className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div className="flex gap-2">
                       <button
                         type="button"
-                        onClick={() => togglePeerOnlineStatus(activePeer.id)}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                        onClick={() => setPeerFilter('all')}
+                        className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                          peerFilter === 'all'
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
                       >
-                        Toggle {activePeer.online ? 'Offline' : 'Online'}
+                        All ({registeredStudents.length})
                       </button>
                       <button
                         type="button"
-                        onClick={handleSimulatePeerReply}
-                        className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold"
+                        onClick={() => setPeerFilter('online')}
+                        className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                          peerFilter === 'online'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
                       >
-                        Test Incoming Alert
+                        Online ({onlineStudentsCount})
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/40">
-                    {activePeerMessages.length === 0 ? (
-                      <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 p-6">
-                        <MessageSquare className="w-8 h-8 text-slate-300 mb-2" />
-                        <p className="text-sm font-semibold text-slate-700">
-                          Start a study chat with {activePeer.name}
+                  <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                    {visibleStudents.length === 0 ? (
+                      <div className="p-8 text-center text-xs text-slate-500 space-y-2">
+                        <p className="font-semibold text-slate-700">
+                          {registeredStudents.length === 0
+                            ? 'No other registered students yet.'
+                            : 'No matching students found.'}
                         </p>
-                        <p className="text-xs mt-1">
-                          {formatLastSeen(activePeer.lastSeenIso, activePeer.online)} • Every message shows the exact time it was sent.
+                        <p>
+                          As soon as other students register and sign in, they will appear here automatically.
                         </p>
                       </div>
                     ) : (
-                      activePeerMessages.map((msg) => {
-                        const isMine = msg.senderId === currentUserId;
+                      visibleStudents.map((peer) => {
+                        const isSelected = activePeer?.user_id === peer.user_id;
+                        const online = isStudentCurrentlyOnline(peer, livePresenceIds);
+                        const peerName = peer.display_name || 'Registered Student';
+
+                        const threadMsgs = messages.filter(
+                          (m) =>
+                            (m.sender_id === user.id && m.recipient_id === peer.user_id) ||
+                            (m.sender_id === peer.user_id && m.recipient_id === user.id)
+                        );
+                        const lastMsg = threadMsgs[threadMsgs.length - 1];
+                        const peerUnread = threadMsgs.filter(
+                          (m) => m.sender_id === peer.user_id && m.recipient_id === user.id && !m.read_at
+                        ).length;
+
                         return (
-                          <div
-                            key={msg.id}
-                            className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                          <button
+                            key={peer.user_id}
+                            type="button"
+                            onClick={() => setSelectedPeerId(peer.user_id)}
+                            className={`w-full text-left p-4 transition-colors flex items-start gap-3 ${
+                              isSelected ? 'bg-indigo-50/80' : 'hover:bg-slate-50'
+                            }`}
                           >
-                            <div
-                              className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
-                                isMine
-                                  ? 'bg-indigo-600 text-white rounded-br-none'
-                                  : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
-                              }`}
-                            >
-                              <p>{msg.text}</p>
+                            <div className="relative shrink-0">
+                              <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm">
+                                {peerName.charAt(0).toUpperCase()}
+                              </div>
+                              <span
+                                className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                                  online ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                              />
                             </div>
-                            <span
-                              title={`Sent ${formatFullSentStamp(msg.sentAt)}`}
-                              className="text-[11px] text-slate-400 mt-1 px-1 flex items-center gap-1"
-                            >
-                              Sent at {formatMessageTime(msg.sentAt)}
-                              {isMine && <CheckCheck className="w-3.5 h-3.5 text-indigo-500" />}
-                            </span>
-                          </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 truncate">
+                                  {peerName}
+                                </span>
+                                {peerUnread > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
+                                    {peerUnread}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="text-[11px] font-medium flex items-center gap-1 mt-0.5">
+                                {online ? (
+                                  <span className="text-emerald-600 font-semibold">Online now</span>
+                                ) : (
+                                  <span className="text-slate-500">
+                                    {formatLastSeen(peer.last_seen_at, false)}
+                                  </span>
+                                )}
+                              </div>
+
+                              {lastMsg && (
+                                <p className="text-xs text-slate-500 truncate mt-1">
+                                  {lastMsg.body} • {formatMessageTime(lastMsg.sent_at)}
+                                </p>
+                              )}
+                            </div>
+                          </button>
                         );
                       })
                     )}
-                    <div ref={peerChatEndRef} />
                   </div>
+                </aside>
 
-                  <form
-                    onSubmit={handleSendPeerMessage}
-                    className="p-4 border-t border-slate-200 bg-white flex items-center gap-3"
-                  >
-                    <input
-                      type="text"
-                      value={peerMessageInput}
-                      onChange={(e) => setPeerMessageInput(e.target.value)}
-                      placeholder={`Message ${activePeer.name}...`}
-                      className="flex-1 px-4 py-3 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm"
-                    />
-                    <button
-                      type="submit"
-                      className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2"
-                    >
-                      Send <Send className="w-4 h-4" />
-                    </button>
-                  </form>
-                </>
-              )}
-            </section>
-          </div>
+                {/* Right Pane: Active Real Conversation & Sent Timestamps */}
+                <section className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+                  {!activePeer ? (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-500">
+                      <MessageSquare className="w-10 h-10 text-slate-300 mb-3" />
+                      <h3 className="text-base font-bold text-slate-800">
+                        Select a Registered Student
+                      </h3>
+                      <p className="text-xs max-w-sm mt-1">
+                        Choose any registered student from the directory to view their online status, last-seen time, and send real-time messages.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {(() => {
+                        const peerOnline = isStudentCurrentlyOnline(activePeer, livePresenceIds);
+                        const peerName = activePeer.display_name || 'Registered Student';
+                        return (
+                          <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="relative">
+                                <div className="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center">
+                                  {peerName.charAt(0).toUpperCase()}
+                                </div>
+                                <span
+                                  className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                                    peerOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                                  }`}
+                                />
+                              </div>
+                              <div>
+                                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                                  {peerName}
+                                </h3>
+                                <p className="text-xs text-slate-600 flex items-center gap-1.5">
+                                  <Circle
+                                    className={`w-2.5 h-2.5 fill-current ${
+                                      peerOnline ? 'text-emerald-500' : 'text-slate-400'
+                                    }`}
+                                  />
+                                  <span>{formatLastSeen(activePeer.last_seen_at, peerOnline)}</span>
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {chatError && (
+                        <div className="px-5 py-2 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs font-medium">
+                          {chatError}
+                        </div>
+                      )}
+
+                      <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/40">
+                        {activePeerMessages.length === 0 ? (
+                          <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 p-6">
+                            <MessageSquare className="w-8 h-8 text-slate-300 mb-2" />
+                            <p className="text-sm font-semibold text-slate-700">
+                              No messages yet with {activePeer.display_name || 'this student'}
+                            </p>
+                            <p className="text-xs mt-1">
+                              Send a message below—every message records the exact timestamp it was sent.
+                            </p>
+                          </div>
+                        ) : (
+                          activePeerMessages.map((msg) => {
+                            const isMine = msg.sender_id === user.id;
+                            return (
+                              <div
+                                key={msg.id}
+                                className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                              >
+                                <div
+                                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
+                                    isMine
+                                      ? 'bg-indigo-600 text-white rounded-br-none'
+                                      : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+                                  }`}
+                                >
+                                  <p>{msg.body}</p>
+                                </div>
+                                <span
+                                  title={`Sent ${formatFullSentStamp(msg.sent_at)}`}
+                                  className="text-[11px] text-slate-400 mt-1 px-1 flex items-center gap-1"
+                                >
+                                  Sent at {formatMessageTime(msg.sent_at)}
+                                  {isMine && (
+                                    <CheckCheck
+                                      className={`w-3.5 h-3.5 ${
+                                        msg.read_at ? 'text-emerald-500' : 'text-slate-400'
+                                      }`}
+                                    />
+                                  )}
+                                </span>
+                              </div>
+                            );
+                          })
+                        )}
+                        <div ref={peerChatEndRef} />
+                      </div>
+
+                      <form
+                        onSubmit={handleSendPeerMessage}
+                        className="p-4 border-t border-slate-200 bg-white flex items-center gap-3"
+                      >
+                        <input
+                          type="text"
+                          value={peerMessageInput}
+                          onChange={(e) => setPeerMessageInput(e.target.value)}
+                          placeholder={`Message ${activePeer.display_name || 'student'}...`}
+                          className="flex-1 px-4 py-3 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm"
+                        />
+                        <button
+                          type="submit"
+                          disabled={sendingMessage || !peerMessageInput.trim()}
+                          className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-sm flex items-center gap-2"
+                        >
+                          Send <Send className="w-4 h-4" />
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </section>
+              </div>
+            )}
+          </>
         )}
 
         {/* TAB 4: CERTIFICATES */}
@@ -4797,7 +5006,7 @@ export default function App() {
                   {authMode === 'register' ? 'Create Student Account' : 'Welcome Back'}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Save exam progress & personalize your certificates
+                  Save exam progress, chat with classmates & personalize certificates
                 </p>
               </div>
             </div>
@@ -4812,7 +5021,7 @@ export default function App() {
               {authMode === 'register' && (
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Full Name (Appears on Certificates)
+                    Full Name (Appears on Certificates & Chat)
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -4821,7 +5030,7 @@ export default function App() {
                       required
                       value={authFullName}
                       onChange={(e) => setAuthFullName(e.target.value)}
-                      placeholder="e.g. Amina Okafor"
+                      placeholder="Enter your full name"
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
