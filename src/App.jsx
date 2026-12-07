@@ -17,19 +17,13 @@ import {
   Sparkles,
   Trophy,
   Target,
-  Layers,
   Send,
   ShieldCheck,
-  Menu,
   X,
   ChevronRight,
-  Star,
-  Brain,
-  FileText,
-  Lock,
-  Mail,
   RefreshCw,
-  Compass
+  Lock,
+  Mail
 } from 'lucide-react';
 
 // Silent Backend Configuration (Zero backend branding exposed in UI)
@@ -37,29 +31,33 @@ const CLOUD_URL = 'https://oowsvwxyqpcucdoxagjh.supabase.co';
 const CLOUD_KEY = 'sb_publishable_DppjxAsFXA41olxw6FdNWQ_crUZbZxc';
 const cloudClient = createClient(CLOUD_URL, CLOUD_KEY);
 
-// Comprehensive 22-Subject Curriculum & Exam Bank
+// Comprehensive 22-Subject Curriculum & Exam Bank (Expanded Study Modules)
 const SUBJECTS_CATALOG = [
   {
     id: 'mathematics',
     title: 'Mathematics',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '18 Mins',
     color: 'from-blue-600 to-indigo-600',
     badgeBg: 'bg-blue-50 text-blue-700 border-blue-200',
-    description: 'Algebraic structures, quadratic equations, calculus fundamentals, trigonometry, and probability.',
+    description: 'Algebraic structures, quadratic equations, calculus fundamentals, trigonometry, mensuration, and probability.',
     lessons: [
       {
         title: 'Quadratic Equations & Discriminants',
-        content: 'A quadratic equation takes the standard form ax² + bx + c = 0 where a ≠ 0. The discriminant Δ = b² - 4ac determines the nature of roots: Δ > 0 yields two distinct real roots, Δ = 0 gives one repeated real root, and Δ < 0 produces two complex conjugate roots.'
+        content: 'A quadratic equation takes the standard form ax² + bx + c = 0 where a ≠ 0. The quadratic formula is x = [-b ± √(b² - 4ac)] / (2a). The discriminant Δ = b² - 4ac determines the nature of roots: Δ > 0 yields two distinct real roots, Δ = 0 gives one repeated real root, and Δ < 0 produces two complex conjugate roots.'
       },
       {
-        title: 'Differential Calculus Essentials',
-        content: 'The derivative f′(x) measures the instantaneous rate of change of a function. By the Power Rule, the derivative of xⁿ is n·xⁿ⁻¹. Critical points occur where f′(x) = 0 or is undefined, helping identify local maxima and minima.'
+        title: 'Differential & Integral Calculus Essentials',
+        content: 'The derivative f′(x) measures instantaneous rate of change. By the Power Rule, d/dx(xⁿ) = n·xⁿ⁻¹. Integration is the reverse process: ∫xⁿ dx = xⁿ⁺¹/(n+1) + C for n ≠ -1. Critical points occur where f′(x) = 0 or is undefined.'
       },
       {
-        title: 'Trigonometric Identities & Probability',
-        content: 'The fundamental Pythagorean identity states sin²(θ) + cos²(θ) = 1. In probability, for two independent events A and B, the joint probability is P(A ∩ B) = P(A) × P(B).'
+        title: 'Trigonometry, Mensuration & Probability',
+        content: 'Key identities include sin²(θ) + cos²(θ) = 1 and tan(θ) = sin(θ)/cos(θ). Geometry & mensuration use Area of a triangle = ½bh, Circle area = πr², Cylinder volume = πr²h, and Cone volume = ⅓πr²h. For independent events A and B, P(A ∩ B) = P(A) × P(B).'
+      },
+      {
+        title: 'Indices, Logarithms & Sequences',
+        content: 'Laws of indices: aᵐ × aⁿ = aᵐ⁺ⁿ, aᵐ ÷ aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, and a⁰ = 1 (a ≠ 0). Laws of logarithms: log(ab) = log a + log b, log(a/b) = log a - log b, and log(aⁿ) = n log a. In an Arithmetic Progression (AP), the nth term is Tₙ = a + (n - 1)d.'
       }
     ],
     questions: [
@@ -100,22 +98,26 @@ const SUBJECTS_CATALOG = [
     title: 'Physics',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '18 Mins',
     color: 'from-cyan-600 to-blue-700',
     badgeBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     description: 'Classical mechanics, thermodynamics, electromagnetism, wave optics, and quantum principles.',
     lessons: [
       {
-        title: "Newton's Laws of Motion",
-        content: "Newton's First Law defines inertia. The Second Law establishes F = ma (Force equals mass times acceleration). The Third Law states every action has an equal and opposite reaction."
+        title: "Newton's Laws of Motion & Kinematics",
+        content: "Newton's First Law defines inertia. The Second Law establishes F = ma (Force equals mass times acceleration). The Third Law states every action has an equal and opposite reaction. Core kinematic equations for constant acceleration are v = u + at and s = ut + ½at²."
       },
       {
-        title: 'Work, Energy & Conservation',
-        content: 'Kinetic Energy is KE = ½mv² and Gravitational Potential Energy is PE = mgh. In a closed system without non-conservative forces like friction, total mechanical energy remains constant.'
+        title: 'Work, Energy, Power & Conservation',
+        content: 'Work done W = Fs cos(θ). Kinetic Energy is KE = ½mv², Gravitational Potential Energy is PE = mgh, and Power is P = W/t. In a closed system without non-conservative forces like friction, total mechanical energy remains conserved.'
       },
       {
-        title: 'Electricity & Ohm’s Law',
-        content: 'Ohm’s Law relates voltage (V), current (I), and resistance (R) via V = IR. Electrical power dissipated in a circuit is given by P = IV = I²R.'
+        title: 'Electricity, Magnetism & Ohm’s Law',
+        content: 'Ohm’s Law relates voltage (V), current (I), and resistance (R) via V = IR. Electrical power is P = VI = I²R = V²/R. In series circuits current is shared and resistances add (R = R₁ + R₂); in parallel circuits voltage is shared across branches.'
+      },
+      {
+        title: 'Waves, Optics & Thermodynamics',
+        content: 'Wave speed v = fλ relates wave velocity (v), frequency (f), and wavelength (λ). The First Law of Thermodynamics expresses energy conservation (ΔU = Q - W), while the Second Law governs heat flow and entropy.'
       }
     ],
     questions: [
@@ -156,22 +158,26 @@ const SUBJECTS_CATALOG = [
     title: 'Chemistry',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '18 Mins',
     color: 'from-emerald-600 to-teal-700',
     badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    description: 'Atomic structure, chemical bonding, stoichiometry, acids & bases, and organic functional groups.',
+    description: 'Atomic structure, chemical bonding, stoichiometry, acids & bases, electrochemistry, and organic chemistry.',
     lessons: [
       {
         title: 'Atomic Structure & Periodic Trends',
-        content: 'Atoms consist of protons (+), neutrons (0), and electrons (-). Atomic number equals proton count. Electronegativity increases across a period from left to right and decreases down a group.'
+        content: 'Atoms consist of protons (+), neutrons (0), and electrons (-). Atomic number equals proton count; mass number equals protons plus neutrons. Electronegativity and ionization energy generally increase across a period and decrease down a group.'
       },
       {
         title: 'Chemical Bonding & Stoichiometry',
-        content: 'Ionic bonds transfer electrons between metals and nonmetals; covalent bonds share electron pairs. One mole contains Avogadro’s number (6.022 × 10²³) of particles.'
+        content: 'Ionic bonds transfer electrons typically between metals and nonmetals; covalent bonds share electron pairs; metallic bonds feature delocalized electrons. One mole equals Avogadro’s number (6.022 × 10²³) of particles, and moles n = mass / molar mass.'
       },
       {
-        title: 'Acids, Bases & pH Scale',
-        content: 'pH = -log[H⁺]. Solutions with pH < 7 are acidic, pH = 7 are neutral, and pH > 7 are basic (alkaline). Neutralization combines an acid and a base to yield salt and water.'
+        title: 'Acids, Bases, pH & Redox Reactions',
+        content: 'pH = -log₁₀[H⁺]. Solutions with pH < 7 are acidic, pH = 7 are neutral, and pH > 7 are basic. Oxidation is loss of electrons (OIL) and reduction is gain of electrons (RIG) in redox reactions.'
+      },
+      {
+        title: 'Chemical Kinetics, Equilibrium & Organic Chemistry',
+        content: 'Temperature, concentration, surface area, and catalysts affect reaction rates. Le Chatelier’s Principle predicts how equilibrium shifts when stress is applied. Alkanes have single C-C bonds (CₙH₂ₙ₊₂), alkenes have C=C double bonds, and alkynes have C≡C triple bonds.'
       }
     ],
     questions: [
@@ -212,22 +218,22 @@ const SUBJECTS_CATALOG = [
     title: 'Biology',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '18 Mins',
     color: 'from-green-600 to-lime-700',
     badgeBg: 'bg-green-50 text-green-700 border-green-200',
     description: 'Cell biology, genetics & DNA replication, human physiology, ecology, and evolutionary theory.',
     lessons: [
       {
-        title: 'Cell Organelles & Energy',
-        content: 'Eukaryotic cells possess membrane-bound organelles. Mitochondria generate ATP through cellular respiration, while chloroplasts perform photosynthesis in plant cells.'
+        title: 'Cell Organelles, Photosynthesis & Respiration',
+        content: 'Eukaryotic cells contain membrane-bound organelles. Mitochondria generate ATP via cellular respiration (glucose + O₂ → CO₂ + H₂O + ATP). Chloroplasts capture light energy for photosynthesis (6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂).'
       },
       {
-        title: 'Genetics & Central Dogma',
-        content: 'DNA replicates semi-conservatively. Transcription converts DNA into mRNA in the nucleus; translation decodes mRNA into polypeptide chains at ribosomes.'
+        title: 'Genetics, Mitosis/Meiosis & Central Dogma',
+        content: 'Mitosis produces two genetically identical diploid body cells; meiosis produces four genetically varied haploid gametes. In DNA, A pairs with T and C pairs with G. Transcription creates mRNA from DNA; translation builds proteins at ribosomes.'
       },
       {
-        title: 'Homeostasis & Ecology',
-        content: 'Homeostasis maintains stable internal conditions via negative feedback loops. Energy flows unidirectionally through trophic levels, with roughly 10% transferred between levels.'
+        title: 'Homeostasis, Circulation & Ecology',
+        content: 'Homeostasis keeps internal variables (temperature, blood sugar, osmoregulation) stable via negative feedback. Arteries carry blood away from the heart; veins return blood to the heart. Around 10% of energy transfers between trophic levels.'
       }
     ],
     questions: [
@@ -268,22 +274,22 @@ const SUBJECTS_CATALOG = [
     title: 'Computer Science',
     category: 'Technology',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '18 Mins',
     color: 'from-violet-600 to-purple-700',
     badgeBg: 'bg-violet-50 text-violet-700 border-violet-200',
     description: 'Data structures, algorithms, Big-O complexity, operating systems, databases, and networking.',
     lessons: [
       {
         title: 'Data Structures & Big-O Notation',
-        content: 'Arrays allow O(1) index access, while Hash Maps provide O(1) average lookup. Binary Search Trees offer O(log n) search when balanced. Big-O describes worst-case growth rate.'
+        content: 'Arrays give O(1) index lookup; Hash Tables average O(1) lookup and insertion; Stacks follow LIFO (Last-In, First-Out); Queues follow FIFO (First-In, First-Out). Big-O describes upper-bound growth as input size n grows.'
       },
       {
-        title: 'Sorting & Search Algorithms',
-        content: 'Binary Search halves the search space on sorted collections in O(log n). Merge Sort and Quick Sort achieve O(n log n) average time complexity.'
+        title: 'Searching, Sorting & Recursion',
+        content: 'Binary Search runs in O(log n) on sorted data by halving the search range each step. Merge Sort guarantees O(n log n) time complexity, whereas basic Bubble/Insertion sorts take O(n²) in the worst case.'
       },
       {
-        title: 'Networking & Databases',
-        content: 'TCP guarantees reliable ordered packet delivery; UDP prioritizes low latency. Relational databases enforce ACID properties (Atomicity, Consistency, Isolation, Durability).'
+        title: 'Operating Systems, Networking & Databases',
+        content: 'Operating systems manage CPU scheduling, processes, and virtual memory. DNS resolves domain names to IP addresses, HTTP/HTTPS powers web traffic, and relational databases enforce ACID properties.'
       }
     ],
     questions: [
@@ -331,15 +337,15 @@ const SUBJECTS_CATALOG = [
     lessons: [
       {
         title: 'Rhetorical Appeals: Ethos, Pathos, Logos',
-        content: 'Aristotle identified three modes of persuasion: Ethos establishes speaker credibility, Pathos appeals to audience emotion, and Logos relies on logic, data, and structured reasoning.'
+        content: 'Ethos establishes speaker credibility and character; Pathos appeals to emotion and empathy; Logos uses logic, evidence, and structured reasoning.'
       },
       {
         title: 'Figurative Language & Literary Devices',
-        content: 'Metaphors make direct comparisons without "like" or "as." Irony highlights a contrast between expectation and reality. Foreshadowing drops subtle clues about future plot developments.'
+        content: 'Similes compare using "like" or "as"; metaphors state direct equivalence; personification gives human traits to non-human things; irony contrasts expectation with reality.'
       },
       {
-        title: 'Syntax, Clauses & Punctuation',
-        content: 'A semicolon joins two closely related independent clauses without a coordinating conjunction. Active voice emphasizes the subject performing the action for clearer prose.'
+        title: 'Grammar, Clauses & Active Voice',
+        content: 'A semicolon joins two related independent clauses without a coordinating conjunction. Active voice puts the doer of the action in the subject position for crisp, direct writing.'
       }
     ],
     questions: [
@@ -380,22 +386,22 @@ const SUBJECTS_CATALOG = [
     title: 'Economics',
     category: 'Social Sciences',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '18 Mins',
     color: 'from-amber-600 to-orange-700',
     badgeBg: 'bg-amber-50 text-amber-700 border-amber-200',
     description: 'Microeconomics, supply & demand elasticity, macroeconomic indicators, fiscal and monetary policy.',
     lessons: [
       {
-        title: 'Supply, Demand & Equilibrium',
-        content: 'The Law of Demand states price and quantity demanded move inversely. Market equilibrium occurs where quantity demanded equals quantity supplied, clearing the market.'
+        title: 'Scarcity, Opportunity Cost & Supply/Demand',
+        content: 'Scarcity means unlimited wants face limited resources, creating opportunity cost (the next best alternative forgone). Equilibrium occurs where quantity demanded equals quantity supplied.'
       },
       {
         title: 'Gross Domestic Product (GDP) & Inflation',
-        content: 'GDP = C + I + G + (X - M), summing consumption, investment, government spending, and net exports. Inflation measures the sustained rise in general price levels.'
+        content: 'Expenditure GDP = C + I + G + (X - M) (Consumption, Investment, Government Spending, and Net Exports). Inflation is a sustained increase in the general price level that erodes purchasing power.'
       },
       {
-        title: 'Monetary vs. Fiscal Policy',
-        content: 'Central banks conduct monetary policy via interest rates and money supply. Governments enact fiscal policy through taxation and public expenditure.'
+        title: 'Monetary Policy, Fiscal Policy & Market Structures',
+        content: 'Central banks manage money supply and interest rates (monetary policy), while governments adjust taxes and public spending (fiscal policy). Market structures range from perfect competition and oligopoly to monopoly.'
       }
     ],
     questions: [
@@ -442,16 +448,16 @@ const SUBJECTS_CATALOG = [
     description: 'Ancient civilizations, trade routes, the Industrial Revolution, World Wars, and modern geopolitics.',
     lessons: [
       {
-        title: 'Ancient Civilizations & Silk Road',
-        content: 'Early river valley civilizations (Mesopotamia, Nile, Indus, Yellow River) pioneered writing, law codes, and agriculture. The Silk Road connected East Asia and the Mediterranean, diffusing goods and ideas.'
+        title: 'Ancient Civilizations, Law & Trade Routes',
+        content: 'Early river valley civilizations developed writing, irrigation, and legal codes such as Hammurabi’s Code. Overland and maritime trade networks—including the Silk Road and trans-Saharan routes—exchanged goods, science, and culture.'
       },
       {
-        title: 'The Industrial Revolution',
-        content: 'Beginning in late 18th-century Britain, mechanization, steam power, and factory production transformed agrarian economies into urban industrial societies.'
+        title: 'Industrialization & Political Revolutions',
+        content: 'The Industrial Revolution introduced steam power, mechanized factories, and railways, reshaping labor and urbanization, while political revolutions redefined sovereignty and citizenship.'
       },
       {
-        title: '20th Century & International Organizations',
-        content: 'Following World War II in 1945, the United Nations was established to maintain international peace, foster cooperation, and uphold human rights.'
+        title: '20th-Century Global Order & Institutions',
+        content: 'After World War II (1939–1945), nations created the United Nations in 1945 and Bretton Woods institutions to promote diplomacy, international law, and global economic stability.'
       }
     ],
     questions: [
@@ -502,12 +508,12 @@ const SUBJECTS_CATALOG = [
         content: 'Earth’s lithosphere is divided into tectonic plates. Divergent boundaries form mid-ocean ridges, convergent boundaries build mountain ranges and trenches, and transform faults cause earthquakes.'
       },
       {
-        title: 'Climate Zones & Atmospheric Circulation',
-        content: 'Latitude, altitude, ocean currents, and prevailing winds shape regional climates. The Coriolis effect deflects moving air masses right in the Northern Hemisphere and left in the Southern.'
+        title: 'Climate Zones, Atmosphere & Coriolis Effect',
+        content: 'Latitude, elevation, ocean currents, and prevailing winds determine climate. The ozone layer sits in the stratosphere, and Earth’s rotation causes the Coriolis effect deflecting winds.'
       },
       {
-        title: 'Human Geography & Urbanization',
-        content: 'The Demographic Transition Model explains population shifts from high birth/death rates to low birth/death rates as nations industrialize.'
+        title: 'Human Geography & Population Dynamics',
+        content: 'Longitude is measured east or west of the Prime Meridian (0°), while latitude is measured north or south of the Equator (0°). The Demographic Transition Model tracks birth and death rate shifts over time.'
       }
     ],
     questions: [
@@ -555,11 +561,11 @@ const SUBJECTS_CATALOG = [
     lessons: [
       {
         title: 'Separation of Powers & Checks and Balances',
-        content: 'Democratic constitutions divide authority among Legislative (lawmaking), Executive (enforcement), and Judicial (interpretation) branches to prevent concentration of power.'
+        content: 'Constitutional democracies divide authority across Legislative (makes laws), Executive (enforces laws), and Judicial (interprets laws and reviews constitutionality) branches.'
       },
       {
-        title: 'Federalism vs. Unitary Systems',
-        content: 'Federal systems share sovereignty between a national government and regional states/provinces, whereas unitary systems centralize authority in the national legislature.'
+        title: 'Federalism, Legislatures & Rule of Law',
+        content: 'Federal systems divide powers between central and regional governments. A bicameral legislature has two chambers, and the Rule of Law ensures everyone is subject to the law, protected by safeguards like habeas corpus.'
       }
     ],
     questions: [
@@ -606,12 +612,12 @@ const SUBJECTS_CATALOG = [
     description: 'The accounting equation, balance sheets, income statements, double-entry bookkeeping, and cash flows.',
     lessons: [
       {
-        title: 'The Fundamental Accounting Equation',
-        content: 'Assets = Liabilities + Shareholders’ Equity. Every financial transaction affects at least two accounts in double-entry bookkeeping so the equation always stays balanced.'
+        title: 'The Fundamental Accounting Equation & Double Entry',
+        content: 'Assets = Liabilities + Equity. Every transaction affects at least two accounts so total debits equal total credits. Debits increase Assets and Expenses; credits increase Liabilities, Equity, and Revenue.'
       },
       {
-        title: 'Core Financial Statements',
-        content: 'The Balance Sheet captures financial position at a point in time. The Income Statement tracks revenues minus expenses over a period. The Cash Flow Statement categorizes operating, investing, and financing cash movements.'
+        title: 'Financial Statements & Accrual Accounting',
+        content: 'The Income Statement tracks revenues minus expenses over a period; the Balance Sheet reports assets, liabilities, and equity at a point in time. Accrual accounting recognizes revenue when earned.'
       }
     ],
     questions: [
@@ -658,12 +664,12 @@ const SUBJECTS_CATALOG = [
     description: 'Strategic planning, SWOT analysis, marketing mix (4Ps), operations, and venture scaling.',
     lessons: [
       {
-        title: 'SWOT Analysis & Competitive Strategy',
-        content: 'SWOT evaluates internal Strengths and Weaknesses alongside external Opportunities and Threats. Michael Porter identifies cost leadership, differentiation, and focus as core competitive strategies.'
+        title: 'SWOT Analysis, MVP & Strategy',
+        content: 'SWOT examines internal Strengths and Weaknesses alongside external Opportunities and Threats. Lean startups build a Minimum Viable Product (MVP) to test core value with customers early.'
       },
       {
-        title: 'The Marketing Mix (4Ps)',
-        content: 'Effective go-to-market execution aligns Product (value proposition), Price (monetization), Place (distribution channels), and Promotion (customer acquisition).'
+        title: 'Marketing Mix (4Ps), ROI & Leadership',
+        content: 'The 4Ps are Product, Price, Place, and Promotion. Return on Investment (ROI) evaluates net gain relative to investment cost, while participative leadership invites team input in decisions.'
       }
     ],
     questions: [
@@ -710,12 +716,12 @@ const SUBJECTS_CATALOG = [
     description: 'Descriptive statistics, normal distributions, hypothesis testing, p-values, and linear regression.',
     lessons: [
       {
-        title: 'Measures of Central Tendency & Dispersion',
-        content: 'Mean is the arithmetic average, Median is the middle value resistant to outliers, and Mode is the most frequent observation. Standard deviation quantifies spread around the mean.'
+        title: 'Mean, Median, Mode & Dispersion',
+        content: 'Mean is the sum of values divided by count; Median is the middle value of sorted data (less sensitive to outliers); Mode is the most frequent value. Standard deviation measures spread around the mean.'
       },
       {
-        title: 'Normal Distribution & Hypothesis Testing',
-        content: 'In a normal bell curve, ~68% of data lies within 1 SD, ~95% within 2 SD, and ~99.7% within 3 SD. A p-value below α (commonly 0.05) leads to rejecting the null hypothesis.'
+        title: 'Normal Distribution, Correlation & p-Values',
+        content: 'In a normal distribution, ~68% lies within ±1 SD, ~95% within ±2 SD, and ~99.7% within ±3 SD. Correlation (r) ranges from -1 to +1. When p < α (typically 0.05), we reject the null hypothesis.'
       }
     ],
     questions: [
@@ -762,12 +768,12 @@ const SUBJECTS_CATALOG = [
     description: 'Cognitive processes, behavioral conditioning, memory systems, neurobiology, and human development.',
     lessons: [
       {
-        title: 'Classical vs. Operant Conditioning',
-        content: 'Ivan Pavlov demonstrated classical conditioning by pairing neutral stimuli with unconditioned responses. B.F. Skinner explored operant conditioning, where reinforcements increase and punishments decrease behavior.'
+        title: 'Classical & Operant Conditioning',
+        content: 'Pavlovian classical conditioning pairs a neutral stimulus with an unconditioned stimulus to trigger a conditioned response. Operant conditioning shapes behavior using reinforcement (increases behavior) and punishment (decreases behavior).'
       },
       {
-        title: 'Memory Architecture',
-        content: 'Information passes from sensory memory to short-term/working memory (capacity ~7±2 items) and encodes into long-term memory via rehearsal and sleep consolidation.'
+        title: 'Memory, Brain Structures & Cognitive Biases',
+        content: 'The hippocampus helps consolidate new long-term declarative memories. Confirmation bias leads people to favor information that aligns with existing beliefs. Maslow’s hierarchy starts with physiological needs.'
       }
     ],
     questions: [
@@ -814,12 +820,12 @@ const SUBJECTS_CATALOG = [
     description: 'Social institutions, cultural norms, stratification, socialization, and sociological paradigms.',
     lessons: [
       {
-        title: 'Major Sociological Perspectives',
-        content: 'Functionalism views society as an interdependent system maintaining stability. Conflict Theory highlights competition over scarce resources. Symbolic Interactionism studies everyday micro-level symbols and meanings.'
+        title: 'Functionalism, Conflict Theory & Interactionism',
+        content: 'Structural functionalism emphasizes social stability and interdependence; conflict theory examines power and resource inequality; symbolic interactionism focuses on everyday symbols and shared meanings.'
       },
       {
-        title: 'Socialization & Culture',
-        content: 'Socialization is the lifelong process through which individuals internalize cultural norms, values, and roles via family, schools, peers, and media.'
+        title: 'Socialization, Culture & Stratification',
+        content: 'Family is typically the earliest agent of socialization. Ethnocentrism judges other cultures by one’s own cultural standards, while social stratification ranks groups across wealth, status, and power.'
       }
     ],
     questions: [
@@ -866,12 +872,12 @@ const SUBJECTS_CATALOG = [
     description: 'Epistemology, formal logic, normative ethics (utilitarianism, deontology, virtue ethics), and metaphysics.',
     lessons: [
       {
-        title: 'Normative Ethical Frameworks',
-        content: 'Utilitarianism (Mill, Bentham) judges actions by maximizing overall happiness. Deontology (Kant) emphasizes moral duty and universal rules. Virtue Ethics (Aristotle) focuses on cultivating moral character.'
+        title: 'Utilitarianism, Deontology & Virtue Ethics',
+        content: 'Utilitarianism evaluates actions by maximizing overall well-being/happiness; Deontology (Kant) centers on moral duty and universal rules; Virtue Ethics focuses on moral character.'
       },
       {
-        title: 'Epistemology & Deductive Logic',
-        content: 'Epistemology investigates the nature and limits of knowledge. A deductive argument is valid if the truth of its premises guarantees the truth of its conclusion.'
+        title: 'Epistemology, Classical Philosophy & Logic Fallacies',
+        content: 'Epistemology studies knowledge and justification. Plato wrote The Republic. Attacking a person rather than their argument is an ad hominem fallacy.'
       }
     ],
     questions: [
@@ -918,12 +924,12 @@ const SUBJECTS_CATALOG = [
     description: 'Ecosystems, biogeochemical cycles, renewable energy, biodiversity conservation, and climate science.',
     lessons: [
       {
-        title: 'Biogeochemical Cycles',
-        content: 'Carbon, nitrogen, and water circulate continuously through the biosphere, atmosphere, hydrosphere, and lithosphere. Nitrogen-fixing bacteria convert atmospheric N₂ into biologically usable ammonia.'
+        title: 'Cycles, Biodiversity & Eutrophication',
+        content: 'Nitrogen fixation converts atmospheric N₂ into usable forms. Biodiversity spans genetic, species, and ecosystem variety. Excess nutrient runoff causes eutrophication and oxygen depletion in waterways.'
       },
       {
-        title: 'Renewable Energy & Sustainability',
-        content: 'Solar photovoltaic, wind, hydroelectric, and geothermal power generate electricity without direct fossil carbon emissions, supporting sustainable development.'
+        title: 'Climate Change & Energy Resources',
+        content: 'Rising carbon dioxide (CO₂) from fossil fuels enhances the greenhouse effect. Solar, wind, hydro, and geothermal are renewable resources, whereas coal, oil, and natural gas are non-renewable.'
       }
     ],
     questions: [
@@ -970,12 +976,12 @@ const SUBJECTS_CATALOG = [
     description: 'Human organ systems, immunology, nutrition science, epidemiology, and public health fundamentals.',
     lessons: [
       {
-        title: 'Major Organ Systems',
-        content: 'The cardiovascular system circulates oxygen and nutrients; the respiratory system exchanges O₂ and CO₂ in alveoli; the nervous system coordinates rapid electrical signaling.'
+        title: 'Respiratory, Endocrine & Integumentary Systems',
+        content: 'Gas exchange happens in the alveoli of the lungs. The pancreas secretes insulin to regulate blood glucose. Skin is the body’s largest organ.'
       },
       {
-        title: 'Immunity & Public Health',
-        content: 'Innate immunity offers immediate non-specific defense, while adaptive immunity (B and T lymphocytes) develops targeted antibodies and immunological memory.'
+        title: 'Immunity & Macronutrients',
+        content: 'B lymphocytes produce targeted antibodies in adaptive immunity. Carbohydrates provide rapid energy alongside proteins and fats as core macronutrients.'
       }
     ],
     questions: [
@@ -1022,12 +1028,12 @@ const SUBJECTS_CATALOG = [
     description: 'Contract law, torts, criminal vs. civil procedure, intellectual property, and legal reasoning.',
     lessons: [
       {
-        title: 'Elements of a Valid Contract',
-        content: 'A legally enforceable contract requires Offer, Acceptance, Consideration (something of value exchanged), Mutual Intent, and Legal Capacity.'
+        title: 'Contracts, Torts & Intellectual Property',
+        content: 'Valid contracts require offer, acceptance, consideration (exchange of value), intent, and capacity. Torts address civil wrongs like negligence, while copyright protects original creative works.'
       },
       {
-        title: 'Civil vs. Criminal Law',
-        content: 'Criminal law prosecutes offenses against the state requiring proof "beyond a reasonable doubt." Civil law resolves disputes between private parties usually under a "preponderance of the evidence" standard.'
+        title: 'Criminal vs. Civil Standards & Precedent',
+        content: 'Criminal cases require proof beyond a reasonable doubt. Stare decisis refers to following established judicial precedent.'
       }
     ],
     questions: [
@@ -1074,12 +1080,12 @@ const SUBJECTS_CATALOG = [
     description: 'Solar system mechanics, stellar evolution, galaxies, cosmology, and observational astronomy.',
     lessons: [
       {
-        title: 'Stellar Lifecycle & Fusion',
-        content: 'Main-sequence stars fuse hydrogen into helium in their cores. Low-mass stars end as white dwarfs; massive stars explode as supernovae, leaving neutron stars or black holes.'
+        title: 'Stars, Fusion & Black Holes',
+        content: 'Main-sequence stars fuse hydrogen into helium in their cores. A black hole’s event horizon marks the boundary where escape velocity exceeds the speed of light.'
       },
       {
-        title: 'Cosmology & Redshift',
-        content: 'Observation of galactic redshift demonstrates that the universe is expanding, supporting the Big Bang model.'
+        title: 'Planets, Light-Years & Expanding Universe',
+        content: 'Jupiter is the most massive planet in our solar system. A light-year measures distance (~9.46 trillion km), and galactic redshift supports an expanding universe.'
       }
     ],
     questions: [
@@ -1126,12 +1132,12 @@ const SUBJECTS_CATALOG = [
     description: 'Essential vocabulary, present & past tense conjugations, articles, and everyday comprehension.',
     lessons: [
       {
-        title: 'Core Verbs: Être & Avoir',
-        content: 'Être (to be): je suis, tu es, il/elle est, nous sommes, vous êtes, ils/elles sont. Avoir (to have): j’ai, tu as, il/elle a, nous avons, vous avez, ils/elles ont.'
+        title: 'Être, Avoir & Age Expressions',
+        content: 'Être (to be): je suis, tu es, il/elle est, nous sommes, vous êtes, ils/elles sont. Avoir (to have): j’ai, tu as, il/elle a, nous avons, vous avez, ils/elles ont—also used for age ("J’ai vingt ans" = I am twenty).'
       },
       {
-        title: 'Gendered Articles & Greetings',
-        content: 'French nouns are masculine (le / un) or feminine (la / une). Common polite expressions include "Bonjour" (Hello), "Merci beaucoup" (Thank you very much), and "S’il vous plaît" (Please).'
+        title: 'Articles, Vocabulary & Politeness',
+        content: 'Feminine singular nouns often take "la" or "une" (la maison). "Bibliothèque" means library, and "De rien" means "You’re welcome."'
       }
     ],
     questions: [
@@ -1172,18 +1178,18 @@ const SUBJECTS_CATALOG = [
     title: 'Quantitative & Critical Reasoning',
     category: 'Aptitude',
     level: 'Exam Prep',
-    duration: '15 Mins',
+    duration: '12 Mins',
     color: 'from-emerald-700 to-cyan-800',
     badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     description: 'Aptitude test mastery, logical deduction, pattern sequences, ratios, and analytical problem solving.',
     lessons: [
       {
-        title: 'Logical Deduction & Syllogisms',
-        content: 'If all A are B, and all B are C, then all A are necessarily C. Watch out for the converse error: "If P then Q" does NOT automatically mean "If Q then P."'
+        title: 'Deductive Logic & Syllogisms',
+        content: 'If all A are B and all B are C, all A are C. Avoid assuming the converse ("If P then Q" does not automatically prove "If Q then P").'
       },
       {
-        title: 'Ratios, Percentages & Number Sequences',
-        content: 'To find a percentage change: ((New - Old) / Old) × 100. For sequences, check first and second differences as well as geometric multipliers.'
+        title: 'Sequences, Percentages & Proportions',
+        content: 'Check differences or ratios to spot sequence rules. Percentage change is ((New - Old) / Old) × 100, and ratios split totals proportionally by summing ratio parts.'
       }
     ],
     questions: [
@@ -1221,105 +1227,231 @@ const SUBJECTS_CATALOG = [
   }
 ];
 
-// Built-in Intelligent Academic Tutor Engine
+// Safe Math Expression Evaluator for Arithmetic & Exam Calculations
+function evaluateMathExpression(raw) {
+  const cleaned = raw
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/\^/g, '**')
+    .replace(/[^0-9+\-*/().\s**]/g, '')
+    .trim();
+
+  if (!cleaned || !/[0-9]/.test(cleaned) || !/[+\-*/**]/.test(cleaned)) {
+    return null;
+  }
+
+  // Reject consecutive operators or malformed expressions
+  if (/[+\-*/]{3,}/.test(cleaned)) return null;
+
+  try {
+    const val = Function(`"use strict"; return (${cleaned});`)();
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return Number.isInteger(val) ? val : Number(val.toFixed(4));
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// Upgraded Accurate Academic Tutor Engine
 function generateAcademicResponse(prompt, activeSubject) {
-  const q = prompt.trim().toLowerCase();
+  const trimmed = prompt.trim();
+  const q = trimmed.toLowerCase();
 
-  // Check if user asks about a specific subject in the catalog
-  const matchedSubject = SUBJECTS_CATALOG.find(
-    (s) => q.includes(s.title.toLowerCase()) || q.includes(s.id.replace('-', ' '))
+  // 1. Simple Interest calculation ("simple interest on 5000 at 8% for 3 years")
+  const siMatch = q.match(
+    /(?:simple interest|si)\b[^0-9]*([0-9]+(?:\.[0-9]+)?)[^0-9]+([0-9]+(?:\.[0-9]+)?)%?\s*(?:for|over)?\s*([0-9]+(?:\.[0-9]+)?)/i
   );
+  if (siMatch) {
+    const p = parseFloat(siMatch[1]);
+    const r = parseFloat(siMatch[2]);
+    const t = parseFloat(siMatch[3]);
+    const si = (p * r * t) / 100;
+    const total = p + si;
+    return (
+      `**Simple Interest Calculation:**\n` +
+      `• Formula: $SI = \\frac{P \\times R \\times T}{100}$\n` +
+      `• Working: $\\frac{${p} \\times ${r} \\times ${t}}{100} = \\mathbf{${si}}$\n` +
+      `• Total Amount ($P + SI$): **${total}**`
+    );
+  }
 
+  // 2. Percentage of a number ("what is 25% of 800" or "15% of 200")
+  const pctMatch = q.match(/([0-9]+(?:\.[0-9]+)?)\s*%\s*(?:of)\s*([0-9]+(?:\.[0-9]+)?)/i);
+  if (pctMatch) {
+    const pct = parseFloat(pctMatch[1]);
+    const base = parseFloat(pctMatch[2]);
+    const result = (pct / 100) * base;
+    return (
+      `**Percentage Calculation:**\n` +
+      `• ${pct}% of ${base} = $\\frac{${pct}}{100} \\times ${base} = \\mathbf{${Number(result.toFixed(4))}}$`
+    );
+  }
+
+  // 3. Direct arithmetic / math expression evaluation (e.g., "what is 24 * 15 / 3" or "(12 + 8) * 3")
+  const mathCandidate = q.replace(/^(what is|calculate|solve|evaluate|find)\s+/i, '').trim();
+  const evaluated = evaluateMathExpression(mathCandidate);
+  if (evaluated !== null) {
+    return (
+      `**Calculation Result:**\n` +
+      `• Expression: \`${mathCandidate}\`\n` +
+      `• Exact Answer: **${evaluated}**\n\n` +
+      `Remember to follow order of operations (Parentheses → Exponents/Powers → Multiplication & Division left to right → Addition & Subtraction left to right).`
+    );
+  }
+
+  // 4. Direct match against exact exam questions across all 22 subjects
+  for (const subj of SUBJECTS_CATALOG) {
+    for (const item of subj.questions) {
+      const qWords = item.q
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '')
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      const overlap = qWords.filter((w) => q.includes(w)).length;
+      if (overlap >= 3 || (qWords.length > 0 && overlap / qWords.length >= 0.6)) {
+        const correctOpt = item.options[item.answer];
+        return (
+          `**${subj.title} — Exam Answer:**\n` +
+          `• **Question:** ${item.q}\n` +
+          `• **Correct Answer:** **${correctOpt}**\n` +
+          `• **Why:** ${item.explanation}`
+        );
+      }
+    }
+  }
+
+  // 5. Specific study & exam guidance topics
   if (q.includes('study plan') || q.includes('prepare') || q.includes('exam tip') || q.includes('how to pass')) {
     return (
-      `Here is a proven 4-step exam preparation strategy for Hamak Global:\n\n` +
-      `1. **Active Recall First**: Read the core study notes inside each subject module, close them, and summarize the main formulas or concepts in your own words.\n` +
-      `2. **Spaced Practice**: Take the subject practice exam immediately after reviewing, then retake any subject where you score below 80%.\n` +
-      `3. **Error Analysis**: Review the detailed explanation after every question—understanding *why* an option is right builds permanent retention.\n` +
-      `4. **Earn Your Credential**: Scoring **70% or higher** unlocks your official verifiable **Hamak Global Certificate of Completion**.`
+      `Here is a high-yield exam preparation plan for **Hamak Global**:\n\n` +
+      `1. **Read & Summarize**: Study each lesson module and write down key formulas, definitions, or rules without looking.\n` +
+      `2. **Practice Under Time**: Complete the subject exam and review every explanation—even for questions you answered correctly.\n` +
+      `3. **Target 70%+**: Scoring at least **70% (4/5)** unlocks your verifiable **Hamak Global Certificate** and saves your progress.`
     );
   }
 
   if (q.includes('certificate') || q.includes('pass') || q.includes('score')) {
     return (
       `To earn your **Hamak Global Certificate**:\n` +
-      `• Open any of the **${SUBJECTS_CATALOG.length} subjects** from the catalog.\n` +
-      `• Complete the practice examination and achieve at least **70% (4 out of 5 questions)**.\n` +
-      `• Your congratulations badge and personalized printable certificate will unlock immediately and save to your student profile.`
+      `• Select any of the **${SUBJECTS_CATALOG.length} subjects** in the catalog.\n` +
+      `• Score **70% or higher** on the subject practice exam.\n` +
+      `• Your congratulations screen and printable certificate will appear immediately and stay saved under your account.`
     );
   }
 
-  if (q.includes('quadratic') || q.includes('derivative') || q.includes('calculus') || q.includes('pythagoras')) {
+  if (q.includes('quadratic') || q.includes('derivative') || q.includes('calculus') || q.includes('pythagoras') || q.includes('logarithm')) {
     return (
-      `**Mathematics Quick Breakdown:**\n` +
-      `• **Quadratic Formula**: $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Check the discriminant ($b^2 - 4ac$) first to see how many real roots exist.\n` +
-      `• **Power Rule (Derivatives)**: For $f(x) = ax^n$, $f'(x) = n \\cdot ax^{n-1}$. Constants always differentiate to $0$.\n` +
-      `• **Trigonometry**: Remember $\\sin^2(\\theta) + \\cos^2(\\theta) = 1$ and $\\tan(\\theta) = \\frac{\\sin(\\theta)}{\\cos(\\theta)}$.`
+      `**Mathematics Core Formulas & Rules:**\n` +
+      `• **Quadratic Formula**: $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$; discriminant $\\Delta = b^2 - 4ac$.\n` +
+      `• **Power Rule**: $\\frac{d}{dx}(x^n) = nx^{n-1}$ and $\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + C$ ($n \\neq -1$).\n` +
+      `• **Pythagoras & Trig**: $a^2 + b^2 = c^2$, $\\sin^2(\\theta) + \\cos^2(\\theta) = 1$, and $\\tan(\\theta) = \\frac{\\sin(\\theta)}{\\cos(\\theta)}$.`
     );
   }
 
-  if (q.includes('newton') || q.includes('ohm') || q.includes('kinetic') || q.includes('force')) {
+  if (q.includes('newton') || q.includes('ohm') || q.includes('kinetic') || q.includes('force') || q.includes('wave')) {
     return (
-      `**Physics Core Formulas:**\n` +
+      `**Physics Key Equations:**\n` +
       `• **Newton’s 2nd Law**: $F = m \\cdot a$ (Newtons = kg × m/s²).\n` +
-      `• **Kinetic Energy**: $KE = \\frac{1}{2}mv^2$ (doubling speed quadruples kinetic energy).\n` +
-      `• **Ohm’s Law**: $V = I \\cdot R$ (Voltage = Current × Resistance).`
+      `• **Kinetic Energy**: $KE = \\frac{1}{2}mv^2$ (doubling speed quadruples KE).\n` +
+      `• **Ohm’s Law & Power**: $V = I \\cdot R$ and $P = VI = I^2R$.\n` +
+      `• **Wave Speed**: $v = f\\lambda$.`
     );
   }
 
-  if (q.includes('dna') || q.includes('mitochondria') || q.includes('atp') || q.includes('cell')) {
+  if (q.includes('dna') || q.includes('mitochondria') || q.includes('atp') || q.includes('cell') || q.includes('photosynthesis')) {
     return (
-      `**Biology Concept Guide:**\n` +
-      `• **Cellular Respiration**: Mitochondria convert glucose and oxygen into **ATP** energy.\n` +
-      `• **Base Pairing**: In DNA, **A pairs with T** and **C pairs with G**. In RNA, Uracil (U) replaces Thymine.\n` +
-      `• **Central Dogma**: DNA → *(Transcription)* → mRNA → *(Translation)* → Protein.`
+      `**Biology Key Concepts:**\n` +
+      `• **ATP & Mitochondria**: Mitochondria generate cellular energy (ATP) via respiration; chloroplasts run photosynthesis.\n` +
+      `• **DNA & Protein Synthesis**: A pairs with T, C pairs with G; DNA → *(transcription)* → mRNA → *(translation)* → protein.`
     );
   }
 
   if (q.includes('gdp') || q.includes('inflation') || q.includes('supply') || q.includes('demand') || q.includes('opportunity cost')) {
     return (
-      `**Economics Summary:**\n` +
-      `• **GDP Equation**: $GDP = C + I + G + (X - M)$.\n` +
-      `• **Opportunity Cost**: The value of the next best alternative forgone when making a resource decision.\n` +
-      `• **Elasticity**: When demand is inelastic, raising prices increases total revenue because quantity demanded drops only slightly.`
+      `**Economics Essentials:**\n` +
+      `• **GDP Formula**: $GDP = C + I + G + (X - M)$.\n` +
+      `• **Opportunity Cost**: Value of the next best alternative forgone.\n` +
+      `• **Inelastic Demand**: Price increases raise total revenue when quantity demanded responds weakly.`
     );
   }
 
-  if (q.includes('big o') || q.includes('binary search') || q.includes('stack') || q.includes('acid')) {
+  if (q.includes('big o') || q.includes('binary search') || q.includes('stack') || q.includes('queue') || q.includes('acid')) {
     return (
       `**Computer Science Essentials:**\n` +
-      `• **Binary Search**: Runs in **O(log n)** time, but requires the input array to be sorted first.\n` +
-      `• **Stack vs. Queue**: Stacks are **LIFO** (Last-In, First-Out); Queues are **FIFO** (First-In, First-Out).\n` +
-      `• **ACID Databases**: Atomicity, Consistency, Isolation, and Durability guarantee reliable transactions.`
+      `• **Binary Search**: $O(\\log n)$ on sorted arrays; Merge Sort is $O(n \\log n)$.\n` +
+      `• **Stack vs. Queue**: Stack = **LIFO**; Queue = **FIFO**.\n` +
+      `• **Databases**: ACID stands for Atomicity, Consistency, Isolation, and Durability.`
     );
   }
 
+  // 6. Match subject name and search its lessons for the most relevant section
+  const matchedSubject = SUBJECTS_CATALOG.find(
+    (s) => q.includes(s.title.toLowerCase()) || q.includes(s.id.replace('-', ' '))
+  );
+
   if (matchedSubject) {
-    const lessonSummary = matchedSubject.lessons
+    const keywords = q.split(/\W+/).filter((w) => w.length > 3);
+    const scoredLessons = matchedSubject.lessons
+      .map((lesson) => {
+        const text = `${lesson.title} ${lesson.content}`.toLowerCase();
+        const score = keywords.reduce((acc, kw) => acc + (text.includes(kw) ? 1 : 0), 0);
+        return { lesson, score };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const topLessons =
+      scoredLessons[0].score > 0
+        ? scoredLessons.filter((item) => item.score > 0).slice(0, 2).map((item) => item.lesson)
+        : matchedSubject.lessons;
+
+    const lessonSummary = topLessons
       .map((l, idx) => `${idx + 1}. **${l.title}**: ${l.content}`)
       .join('\n\n');
+
     return (
-      `Here is a structured study guide for **${matchedSubject.title}** (${matchedSubject.category}):\n\n` +
+      `**${matchedSubject.title}** (${matchedSubject.category}):\n\n` +
       `${lessonSummary}\n\n` +
-      `When you're ready, open **${matchedSubject.title}** in the curriculum and take the practice exam to earn your certificate!`
+      `Open **${matchedSubject.title}** to review all modules and take the practice exam.`
     );
+  }
+
+  // 7. Search across all subjects' lessons for matching keywords
+  const queryTokens = q.split(/\W+/).filter((w) => w.length > 3);
+  if (queryTokens.length > 0) {
+    let bestMatch = null;
+    let bestScore = 0;
+
+    for (const subj of SUBJECTS_CATALOG) {
+      for (const lesson of subj.lessons) {
+        const hay = `${subj.title} ${lesson.title} ${lesson.content}`.toLowerCase();
+        const score = queryTokens.reduce((sum, tok) => sum + (hay.includes(tok) ? 1 : 0), 0);
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = { subj, lesson };
+        }
+      }
+    }
+
+    if (bestMatch && bestScore >= 1) {
+      return (
+        `**${bestMatch.subj.title} — ${bestMatch.lesson.title}:**\n` +
+        `${bestMatch.lesson.content}`
+      );
+    }
   }
 
   if (activeSubject) {
     return (
-      `You're currently studying **${activeSubject.title}**. Key focus areas include:\n` +
+      `You're viewing **${activeSubject.title}**. Covered modules:\n` +
       activeSubject.lessons.map((l) => `• **${l.title}**`).join('\n') +
-      `\n\nAsk me to explain any concept, formula, or practice question from **${activeSubject.title}** or any of our ${SUBJECTS_CATALOG.length} subjects!`
+      `\n\nAsk a specific question about ${activeSubject.title}, another subject, or a math/percentage/simple-interest calculation.`
     );
   }
 
   return (
-    `I'm your **Hamak AI Study Tutor**! I can help you master any of our **${SUBJECTS_CATALOG.length} subjects**—including Mathematics, Physics, Chemistry, Biology, Computer Science, Economics, Law, Accounting, History, Literature, and Languages.\n\n` +
-    `Try asking me:\n` +
-    `• *"Explain quadratic equations and discriminants"*\n` +
-    `• *"Give me a study guide for Computer Science"*\n` +
-    `• *"What is the formula for GDP?"*\n` +
-    `• *"Share tips on how to pass my exams"*`
+    `Ask me about any of our **${SUBJECTS_CATALOG.length} subjects** (Mathematics, Physics, Chemistry, Biology, Computer Science, Economics, Law, Accounting, History, Geography, Psychology, Sociology, Philosophy, Environmental Science, Health, Astronomy, French, or Reasoning), or ask me to calculate math expressions, percentages, or simple interest.`
   );
 }
 
@@ -1328,38 +1460,35 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [studentName, setStudentName] = useState('');
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authMode, setAuthMode] = useState('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authFullName, setAuthFullName] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-  const [syncStatus, setSyncStatus] = useState('ready'); // 'ready' | 'saving' | 'saved'
+  const [syncStatus, setSyncStatus] = useState('ready');
 
-  // Progress State: { [subjectId]: { completed: boolean, score: number, total: number, passed: boolean, completedAt: string, certificateId: string } }
+  // Progress State
   const [progress, setProgress] = useState({});
 
   // Navigation & View State
-  const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'study' | 'certificates' | 'tutor'
+  const [activeTab, setActiveTab] = useState('catalog');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSubject, setActiveSubject] = useState(null);
-  const [studyMode, setStudyMode] = useState('notes'); // 'notes' | 'exam' | 'result'
+  const [studyMode, setStudyMode] = useState('notes');
 
   // Exam State
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [examResult, setExamResult] = useState(null);
-  const [timeLeft, setTimeLeft] = useState(900); // 15 minutes
-
-  // Certificate Preview Modal State
-  const [viewingCertificate, setViewingCertificate] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(900);
 
   // AI Tutor State
   const [chatMessages, setChatMessages] = useState([
     {
       role: 'ai',
-      text: `Welcome to **Hamak Global**! I'm your AI Academic Tutor. Ask me any educational question, request a subject breakdown, or get help preparing for your exams across all ${SUBJECTS_CATALOG.length} subjects.`
+      text: `Welcome to **Hamak Global**! I'm your AI Academic Tutor. Ask me any educational question, request a subject breakdown, solve math/percentage/interest problems, or get exam prep help across all ${SUBJECTS_CATALOG.length} subjects.`
     }
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -1383,7 +1512,6 @@ export default function App() {
           setStudentName(metaName);
           await loadStudentProgress(currentUser.id);
         } else {
-          // Fallback local storage for guest continuity before sign-in
           const localSaved = localStorage.getItem('hamak_guest_progress');
           if (localSaved) setProgress(JSON.parse(localSaved));
         }
@@ -1434,7 +1562,6 @@ export default function App() {
         }
       }
     } catch {
-      // Silent fallback if table hasn't been initialized yet
       const localUserProgress = localStorage.getItem(`hamak_progress_${userId}`);
       if (localUserProgress) {
         setProgress(JSON.parse(localUserProgress));
@@ -1507,7 +1634,6 @@ export default function App() {
         if (data?.user) {
           setUser(data.user);
           setStudentName(authFullName.trim());
-          // Merge any guest progress earned prior to registration
           await persistStudentProgress(progress, data.user, authFullName.trim());
           setAuthModalOpen(false);
           setAuthEmail('');
@@ -1621,7 +1747,6 @@ export default function App() {
     setExamResult(resultObj);
     setStudyMode('result');
 
-    // Save if passed or if higher than previous attempt
     const prevBest = progress[activeSubject.id]?.percentage || 0;
     if (passed || percentage >= prevBest) {
       const updated = {
@@ -1659,7 +1784,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-600 selection:text-white">
-      {/* Print Styles for Official Certificate */}
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -1682,7 +1806,6 @@ export default function App() {
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
           <button
             onClick={() => {
               setActiveTab('catalog');
@@ -1703,7 +1826,6 @@ export default function App() {
             </div>
           </button>
 
-          {/* Primary Navigation */}
           <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/60">
             <button
               onClick={() => setActiveTab('catalog')}
@@ -1745,7 +1867,6 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Student Account Controls */}
           <div className="flex items-center gap-2.5">
             {user ? (
               <div className="flex items-center gap-2.5">
@@ -1796,7 +1917,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Nav Bar */}
         <div className="md:hidden flex border-t border-slate-100 bg-white px-2 py-1.5 justify-around">
           <button
             onClick={() => setActiveTab('catalog')}
@@ -1825,12 +1945,10 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* TAB 1: SUBJECT CATALOG & HERO */}
         {activeTab === 'catalog' && (
           <div className="space-y-8">
-            {/* Hero Banner */}
             <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white p-8 sm:p-10 shadow-xl">
               <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
               <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
@@ -1871,7 +1989,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Student Progress Card */}
                 <div className="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-indigo-200">
@@ -1918,7 +2035,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Search & Category Filter Bar */}
             <section className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 {categories.map((cat) => (
@@ -1948,7 +2064,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Subject Cards Grid */}
             <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredSubjects.map((subject) => {
                 const record = progress[subject.id];
@@ -1960,7 +2075,6 @@ export default function App() {
                     className="group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-indigo-200 transition-all duration-300 flex flex-col justify-between overflow-hidden"
                   >
                     <div>
-                      {/* Top Color Strip */}
                       <div className={`h-2 w-full bg-gradient-to-r ${subject.color}`} />
                       <div className="p-6">
                         <div className="flex items-center justify-between gap-2 mb-3">
@@ -2018,7 +2132,6 @@ export default function App() {
         {/* TAB 2: STUDY MODULE, PRACTICE EXAM & CONGRATULATIONS CERTIFICATE */}
         {activeTab === 'study' && activeSubject && (
           <div className="max-w-4xl mx-auto space-y-6">
-            {/* Back & Mode Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <button
                 onClick={() => setActiveTab('catalog')}
@@ -2036,7 +2149,7 @@ export default function App() {
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  1. Study Guide
+                  1. Study Guide ({activeSubject.lessons.length})
                 </button>
                 <button
                   onClick={() => {
@@ -2056,7 +2169,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* MODE A: REVISION NOTES */}
             {studyMode === 'notes' && (
               <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className={`bg-gradient-to-r ${activeSubject.color} p-8 text-white`}>
@@ -2089,7 +2201,7 @@ export default function App() {
                     <button
                       onClick={() => {
                         setAiDrawerOpen(true);
-                        handleSendChat(null, `Give me key exam tips for ${activeSubject.title}`);
+                        handleSendChat(null, `Study guide for ${activeSubject.title}`);
                       }}
                       className="w-full sm:w-auto px-5 py-3 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm flex items-center justify-center gap-2"
                     >
@@ -2112,7 +2224,6 @@ export default function App() {
               </div>
             )}
 
-            {/* MODE B: TIMED PRACTICE EXAM */}
             {studyMode === 'exam' && (
               <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
@@ -2130,7 +2241,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Progress Dots */}
                 <div className="flex gap-2">
                   {activeSubject.questions.map((_, i) => (
                     <button
@@ -2147,7 +2257,6 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Current Question */}
                 {(() => {
                   const qObj = activeSubject.questions[currentQuestionIdx];
                   return (
@@ -2187,7 +2296,6 @@ export default function App() {
                   );
                 })()}
 
-                {/* Navigation Controls */}
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                   <button
                     disabled={currentQuestionIdx === 0}
@@ -2216,10 +2324,8 @@ export default function App() {
               </div>
             )}
 
-            {/* MODE C: CONGRATULATIONS MESSAGE & VERIFIABLE CERTIFICATE */}
             {studyMode === 'result' && examResult && (
               <div className="space-y-8">
-                {/* Congratulations Banner */}
                 <div
                   className={`rounded-3xl p-8 text-center border shadow-sm ${
                     examResult.passed
@@ -2290,7 +2396,6 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Official Printable Certificate (Shown when Passed) */}
                 {examResult.passed && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between no-print">
@@ -2368,7 +2473,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Answer Key & Detailed Explanations */}
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-4 no-print">
                   <h3 className="text-lg font-extrabold text-slate-900">
                     Detailed Question Review
@@ -2516,13 +2620,12 @@ export default function App() {
               </div>
             </div>
 
-            {/* Suggested Prompts */}
             <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex gap-2 overflow-x-auto">
               {[
-                'Explain quadratic equations',
-                'Give me a Physics formula summary',
-                'Study guide for Computer Science',
-                'How do I earn a certificate?'
+                'What is 25% of 800?',
+                'Simple interest on 5000 at 8% for 3 years',
+                'Study guide for Chemistry',
+                'What is the time complexity of Binary Search?'
               ].map((sample, i) => (
                 <button
                   key={i}
@@ -2534,7 +2637,6 @@ export default function App() {
               ))}
             </div>
 
-            {/* Chat Feed */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {chatMessages.map((msg, idx) => (
                 <div
@@ -2555,7 +2657,6 @@ export default function App() {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Input Bar */}
             <form
               onSubmit={handleSendChat}
               className="p-4 border-t border-slate-200 bg-white flex items-center gap-3"
@@ -2564,7 +2665,7 @@ export default function App() {
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ask any educational question (e.g., 'Explain Newton's laws' or 'Help with Economics')..."
+                placeholder="Ask a study question, exam question, percentage, or formula..."
                 className="flex-1 px-4 py-3 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm"
               />
               <button
@@ -2578,7 +2679,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Floating Quick AI Tutor Button (When not on Tutor tab) */}
+      {/* Floating Quick AI Tutor Button */}
       {activeTab !== 'tutor' && (
         <div className="fixed bottom-5 right-5 z-40 no-print">
           {aiDrawerOpen ? (
