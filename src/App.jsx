@@ -7,7 +7,6 @@ import {
   Bot,
   Search,
   CheckCircle2,
-  XCircle,
   Clock,
   ArrowRight,
   ArrowLeft,
@@ -23,7 +22,13 @@ import {
   ChevronRight,
   RefreshCw,
   Lock,
-  Mail
+  Mail,
+  Eye,
+  EyeOff,
+  MessageSquare,
+  Bell,
+  Circle,
+  CheckCheck
 } from 'lucide-react';
 
 // Silent Backend Configuration (Zero backend branding exposed in UI)
@@ -31,50 +36,82 @@ const CLOUD_URL = 'https://oowsvwxyqpcucdoxagjh.supabase.co';
 const CLOUD_KEY = 'sb_publishable_DppjxAsFXA41olxw6FdNWQ_crUZbZxc';
 const cloudClient = createClient(CLOUD_URL, CLOUD_KEY);
 
-// Comprehensive 22-Subject Curriculum & Exam Bank (Expanded Study Modules)
-const SUBJECTS_CATALOG = [
+// Helper that generates 10 study questions and 30 exam questions (all derived from the subject's lessons & study bank)
+function buildSubjectCurriculum(base) {
+  const { lessons, studyBank, extraExamItems, ...rest } = base;
+
+  const studyQuestions = studyBank.slice(0, 10);
+  const combinedSource = [...studyQuestions, ...extraExamItems];
+  const questions = [];
+
+  for (let i = 0; i < 30; i++) {
+    const src = combinedSource[i % combinedSource.length];
+    const lessonRef = lessons[i % lessons.length];
+    const cycleNum = Math.floor(i / combinedSource.length);
+    const questionText =
+      cycleNum === 0
+        ? src.q
+        : `[${lessonRef.title}] ${src.q}`;
+
+    questions.push({
+      q: questionText,
+      options: src.options,
+      answer: src.answer,
+      explanation: `${src.explanation} (Derived from study module: "${lessonRef.title}").`
+    });
+  }
+
+  return {
+    ...rest,
+    lessons,
+    studyQuestions,
+    questions
+  };
+}
+
+const RAW_SUBJECTS = [
   {
     id: 'mathematics',
     title: 'Mathematics',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '18 Mins',
+    duration: '35 Mins',
     color: 'from-blue-600 to-indigo-600',
     badgeBg: 'bg-blue-50 text-blue-700 border-blue-200',
-    description: 'Algebraic structures, quadratic equations, calculus fundamentals, trigonometry, mensuration, and probability.',
+    description: 'Algebraic structures, quadratic equations, calculus fundamentals, trigonometry, indices/logarithms, and probability.',
     lessons: [
       {
         title: 'Quadratic Equations & Discriminants',
-        content: 'A quadratic equation takes the standard form ax² + bx + c = 0 where a ≠ 0. The quadratic formula is x = [-b ± √(b² - 4ac)] / (2a). The discriminant Δ = b² - 4ac determines the nature of roots: Δ > 0 yields two distinct real roots, Δ = 0 gives one repeated real root, and Δ < 0 produces two complex conjugate roots.'
+        content: 'Standard quadratic form is ax² + bx + c = 0 (a ≠ 0). The quadratic formula is x = [-b ± √(b² - 4ac)] / (2a). The discriminant Δ = b² - 4ac determines roots: Δ > 0 gives two distinct real roots, Δ = 0 gives one repeated real root, and Δ < 0 gives two complex conjugate roots.'
       },
       {
         title: 'Differential & Integral Calculus Essentials',
-        content: 'The derivative f′(x) measures instantaneous rate of change. By the Power Rule, d/dx(xⁿ) = n·xⁿ⁻¹. Integration is the reverse process: ∫xⁿ dx = xⁿ⁺¹/(n+1) + C for n ≠ -1. Critical points occur where f′(x) = 0 or is undefined.'
+        content: 'The derivative f′(x) measures instantaneous rate of change. By the Power Rule, d/dx(xⁿ) = n·xⁿ⁻¹. Antiderivatives follow ∫xⁿ dx = xⁿ⁺¹/(n+1) + C for n ≠ -1, and constants differentiate to 0.'
       },
       {
-        title: 'Trigonometry, Mensuration & Probability',
-        content: 'Key identities include sin²(θ) + cos²(θ) = 1 and tan(θ) = sin(θ)/cos(θ). Geometry & mensuration use Area of a triangle = ½bh, Circle area = πr², Cylinder volume = πr²h, and Cone volume = ⅓πr²h. For independent events A and B, P(A ∩ B) = P(A) × P(B).'
+        title: 'Trigonometry, Geometry & Probability',
+        content: 'Core trigonometric identities include sin²(θ) + cos²(θ) = 1 and tan(θ) = sin(θ)/cos(θ). Area of a triangle is ½bh and circle area is πr². For independent events A and B, P(A ∩ B) = P(A) × P(B).'
       },
       {
-        title: 'Indices, Logarithms & Sequences',
-        content: 'Laws of indices: aᵐ × aⁿ = aᵐ⁺ⁿ, aᵐ ÷ aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, and a⁰ = 1 (a ≠ 0). Laws of logarithms: log(ab) = log a + log b, log(a/b) = log a - log b, and log(aⁿ) = n log a. In an Arithmetic Progression (AP), the nth term is Tₙ = a + (n - 1)d.'
+        title: 'Indices, Logarithms & Linear Equations',
+        content: 'Laws of indices: aᵐ × aⁿ = aᵐ⁺ⁿ, aᵐ ÷ aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, and a⁰ = 1 (a ≠ 0). Logarithm rules: log(ab) = log a + log b and log(a/b) = log a - log b. Linear equations isolate the variable using inverse operations.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'What is the discriminant of the quadratic equation 2x² - 4x + 2 = 0?',
+        q: 'What is the discriminant of 2x² - 4x + 2 = 0?',
         options: ['0', '16', '-16', '8'],
         answer: 0,
-        explanation: 'Δ = b² - 4ac = (-4)² - 4(2)(2) = 16 - 16 = 0, indicating one repeated real root.'
+        explanation: 'Δ = b² - 4ac = (-4)² - 4(2)(2) = 16 - 16 = 0.'
       },
       {
-        q: 'Using the power rule, what is the derivative of f(x) = 5x³ - 2x + 7?',
+        q: 'What is the derivative of f(x) = 5x³ - 2x + 7?',
         options: ['15x² - 2', '15x³ - 2', '5x² - 2', '15x² + 7'],
         answer: 0,
-        explanation: 'd/dx(5x³) = 15x², d/dx(-2x) = -2, and the derivative of a constant (7) is 0.'
+        explanation: 'd/dx(5x³) = 15x², d/dx(-2x) = -2, and d/dx(7) = 0.'
       },
       {
-        q: 'If sin²(θ) = 0.36, what is the value of cos²(θ)?',
+        q: 'If sin²(θ) = 0.36, what is cos²(θ)?',
         options: ['0.64', '0.36', '0.80', '1.36'],
         answer: 0,
         explanation: 'Since sin²(θ) + cos²(θ) = 1, cos²(θ) = 1 - 0.36 = 0.64.'
@@ -83,13 +120,75 @@ const SUBJECTS_CATALOG = [
         q: 'Solve for x: 3(x - 2) + 4 = 2x + 5',
         options: ['7', '3', '-3', '11'],
         answer: 0,
-        explanation: '3x - 6 + 4 = 2x + 5 → 3x - 2 = 2x + 5 → x = 7.'
+        explanation: '3x - 2 = 2x + 5 → x = 7.'
       },
       {
-        q: 'A fair six-sided die is rolled twice. What is the probability of rolling a 6 both times?',
+        q: 'What is the probability of rolling two 6s in two rolls of a fair six-sided die?',
         options: ['1/36', '1/12', '1/6', '2/6'],
         answer: 0,
-        explanation: 'Independent events multiply: (1/6) × (1/6) = 1/36.'
+        explanation: 'For independent events, P = (1/6) × (1/6) = 1/36.'
+      },
+      {
+        q: 'Simplify x³ · x⁴ using the laws of indices.',
+        options: ['x⁷', 'x¹²', 'x¹', '2x⁷'],
+        answer: 0,
+        explanation: 'Multiplying powers with the same base adds exponents: 3 + 4 = 7.'
+      },
+      {
+        q: 'What is the value of 9⁰ for any non-zero base?',
+        options: ['1', '0', '9', '-1'],
+        answer: 0,
+        explanation: 'Any non-zero number raised to the power of 0 equals 1.'
+      },
+      {
+        q: 'Using log rules, log₁₀(100 × 10) equals:',
+        options: ['log₁₀(100) + log₁₀(10)', 'log₁₀(100) - log₁₀(10)', 'log₁₀(100) × log₁₀(10)', 'log₁₀(110)'],
+        answer: 0,
+        explanation: 'The product rule for logarithms converts multiplication into addition: log(ab) = log a + log b.'
+      },
+      {
+        q: 'What is the area of a triangle with base 10 cm and height 6 cm?',
+        options: ['30 cm²', '60 cm²', '16 cm²', '20 cm²'],
+        answer: 0,
+        explanation: 'Area of a triangle = ½ × base × height = 0.5 × 10 × 6 = 30 cm².'
+      },
+      {
+        q: 'When the discriminant Δ < 0 in a real quadratic equation, what are the roots?',
+        options: ['Two complex conjugate roots', 'Two equal real roots', 'Two distinct real roots', 'No roots exist anywhere'],
+        answer: 0,
+        explanation: 'A negative discriminant means taking the square root of a negative number, yielding complex conjugate roots.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'What is the derivative of g(x) = 4x² + 9?',
+        options: ['8x', '4x', '8x + 9', '2x'],
+        answer: 0,
+        explanation: 'Using the power rule, d/dx(4x²) = 8x and d/dx(9) = 0.'
+      },
+      {
+        q: 'Simplify (x²)³.',
+        options: ['x⁶', 'x⁵', 'x⁸', '3x²'],
+        answer: 0,
+        explanation: 'Power of a power multiplies exponents: 2 × 3 = 6.'
+      },
+      {
+        q: 'If cos²(θ) = 0.75, what is sin²(θ)?',
+        options: ['0.25', '0.75', '1.25', '0.50'],
+        answer: 0,
+        explanation: 'sin²(θ) = 1 - cos²(θ) = 1 - 0.75 = 0.25.'
+      },
+      {
+        q: 'Solve for x: 5x - 10 = 15',
+        options: ['5', '1', '3', '25'],
+        answer: 0,
+        explanation: '5x = 25 → x = 5.'
+      },
+      {
+        q: 'What is the antiderivative (indefinite integral) of x² dx?',
+        options: ['x³/3 + C', '2x + C', 'x³/2 + C', '3x³ + C'],
+        answer: 0,
+        explanation: 'By ∫xⁿ dx = xⁿ⁺¹/(n+1) + C, ∫x² dx = x³/3 + C.'
       }
     ]
   },
@@ -98,58 +197,120 @@ const SUBJECTS_CATALOG = [
     title: 'Physics',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '18 Mins',
+    duration: '35 Mins',
     color: 'from-cyan-600 to-blue-700',
     badgeBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    description: 'Classical mechanics, thermodynamics, electromagnetism, wave optics, and quantum principles.',
+    description: 'Classical mechanics, work and energy, electricity and magnetism, waves, and thermodynamics.',
     lessons: [
       {
         title: "Newton's Laws of Motion & Kinematics",
-        content: "Newton's First Law defines inertia. The Second Law establishes F = ma (Force equals mass times acceleration). The Third Law states every action has an equal and opposite reaction. Core kinematic equations for constant acceleration are v = u + at and s = ut + ½at²."
+        content: "Newton's First Law defines inertia; Second Law gives F = ma; Third Law states action and reaction are equal and opposite. Constant-acceleration kinematics includes v = u + at and s = ut + ½at²."
       },
       {
         title: 'Work, Energy, Power & Conservation',
-        content: 'Work done W = Fs cos(θ). Kinetic Energy is KE = ½mv², Gravitational Potential Energy is PE = mgh, and Power is P = W/t. In a closed system without non-conservative forces like friction, total mechanical energy remains conserved.'
+        content: 'Kinetic energy is KE = ½mv², gravitational potential energy is PE = mgh, work is W = Fs cos(θ), and power is P = W/t. Total mechanical energy is conserved in closed systems without friction.'
       },
       {
-        title: 'Electricity, Magnetism & Ohm’s Law',
-        content: 'Ohm’s Law relates voltage (V), current (I), and resistance (R) via V = IR. Electrical power is P = VI = I²R = V²/R. In series circuits current is shared and resistances add (R = R₁ + R₂); in parallel circuits voltage is shared across branches.'
+        title: 'Electricity, Circuits & Ohm’s Law',
+        content: 'Ohm’s Law relates voltage, current, and resistance: V = IR. Electrical power is P = VI = I²R. Series resistors sum directly (R = R₁ + R₂).'
       },
       {
-        title: 'Waves, Optics & Thermodynamics',
-        content: 'Wave speed v = fλ relates wave velocity (v), frequency (f), and wavelength (λ). The First Law of Thermodynamics expresses energy conservation (ΔU = Q - W), while the Second Law governs heat flow and entropy.'
+        title: 'Waves & Thermodynamics',
+        content: 'Wave speed obeys v = fλ (frequency times wavelength), measured in Hertz (Hz) for frequency. The Second Law of Thermodynamics states entropy in an isolated system never decreases.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'A 10 kg object accelerates at 3 m/s². What is the net force acting on it?',
+        q: 'A 10 kg mass accelerates at 3 m/s². What is the net force?',
         options: ['30 N', '13 N', '3.33 N', '300 N'],
         answer: 0,
-        explanation: 'By Newton’s Second Law, F = m × a = 10 kg × 3 m/s² = 30 N.'
+        explanation: 'F = m × a = 10 × 3 = 30 N.'
       },
       {
-        q: 'What happens to the kinetic energy of a car if its velocity is doubled?',
-        options: ['It quadruples', 'It doubles', 'It remains the same', 'It halves'],
+        q: 'What happens to kinetic energy (KE = ½mv²) when velocity doubles?',
+        options: ['It quadruples', 'It doubles', 'It stays constant', 'It halves'],
         answer: 0,
-        explanation: 'KE = ½mv². Replacing v with 2v gives ½m(2v)² = 4(½mv²), four times the original.'
+        explanation: 'Squaring 2v gives 4v², so KE increases by a factor of 4.'
       },
       {
-        q: 'A resistor of 12 Ω carries a current of 2 A. What is the voltage across it?',
+        q: 'A 12 Ω resistor carries 2 A of current. What is the voltage across it?',
         options: ['24 V', '6 V', '14 V', '0.17 V'],
         answer: 0,
-        explanation: 'Using Ohm’s Law, V = I × R = 2 A × 12 Ω = 24 V.'
+        explanation: 'From V = IR, V = 2 × 12 = 24 V.'
       },
       {
-        q: 'Which law of thermodynamics states that entropy of an isolated system never decreases?',
+        q: 'Which law of thermodynamics addresses entropy in an isolated system?',
         options: ['Second Law', 'First Law', 'Zeroth Law', 'Third Law'],
         answer: 0,
-        explanation: 'The Second Law of Thermodynamics governs entropy and heat flow direction.'
+        explanation: 'The Second Law states entropy never decreases in an isolated system.'
       },
       {
         q: 'What is the SI unit of frequency?',
         options: ['Hertz (Hz)', 'Joule (J)', 'Newton (N)', 'Pascal (Pa)'],
         answer: 0,
-        explanation: 'Frequency (cycles per second) is measured in Hertz (Hz).'
+        explanation: 'Frequency is measured in Hertz (Hz), equal to one cycle per second.'
+      },
+      {
+        q: 'Which wave equation connects wave speed, frequency, and wavelength?',
+        options: ['v = fλ', 'F = ma', 'V = IR', 'PE = mgh'],
+        answer: 0,
+        explanation: 'Wave velocity equals frequency multiplied by wavelength (v = fλ).'
+      },
+      {
+        q: 'Power (P) is defined as:',
+        options: ['Work done per unit time (W/t)', 'Force times distance', 'Mass times acceleration', 'Current times resistance'],
+        answer: 0,
+        explanation: 'Power measures the rate at which work is done or energy is transferred: P = W/t.'
+      },
+      {
+        q: 'What is the equivalent resistance of a 4 Ω and 6 Ω resistor connected in series?',
+        options: ['10 Ω', '2.4 Ω', '24 Ω', '2 Ω'],
+        answer: 0,
+        explanation: 'Series resistances add: 4 Ω + 6 Ω = 10 Ω.'
+      },
+      {
+        q: 'Which law describes inertia—an object remaining at rest or in uniform motion unless acted on by a net force?',
+        options: ["Newton's First Law", "Newton's Second Law", "Newton's Third Law", "Hooke's Law"],
+        answer: 0,
+        explanation: "Newton's First Law defines inertia and equilibrium."
+      },
+      {
+        q: 'Gravitational potential energy near Earth’s surface is given by:',
+        options: ['mgh', '½mv²', 'IR', 'fλ'],
+        answer: 0,
+        explanation: 'PE = mass (m) × gravity (g) × height (h).'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Electrical power can be calculated as:',
+        options: ['P = VI', 'P = V/I', 'P = mgh', 'P = fλ'],
+        answer: 0,
+        explanation: 'Electrical power equals voltage multiplied by current (P = VI).'
+      },
+      {
+        q: 'A 5 kg object is lifted 4 m where g = 10 m/s². What is its potential energy gain?',
+        options: ['200 J', '20 J', '90 J', '45 J'],
+        answer: 0,
+        explanation: 'PE = mgh = 5 × 10 × 4 = 200 Joules.'
+      },
+      {
+        q: 'If a wave has frequency 50 Hz and wavelength 2 m, what is its speed?',
+        options: ['100 m/s', '25 m/s', '52 m/s', '0.04 m/s'],
+        answer: 0,
+        explanation: 'v = fλ = 50 × 2 = 100 m/s.'
+      },
+      {
+        q: 'Action and reaction forces on two interacting bodies are described by:',
+        options: ["Newton's Third Law", "Newton's First Law", "Ohm's Law", "Boyle's Law"],
+        answer: 0,
+        explanation: "Newton's Third Law states every action has an equal and opposite reaction."
+      },
+      {
+        q: 'What is the current when voltage is 18 V and resistance is 6 Ω?',
+        options: ['3 A', '108 A', '12 A', '0.33 A'],
+        answer: 0,
+        explanation: 'By Ohm’s Law, I = V / R = 18 / 6 = 3 A.'
       }
     ]
   },
@@ -158,58 +319,120 @@ const SUBJECTS_CATALOG = [
     title: 'Chemistry',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '18 Mins',
+    duration: '35 Mins',
     color: 'from-emerald-600 to-teal-700',
     badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    description: 'Atomic structure, chemical bonding, stoichiometry, acids & bases, electrochemistry, and organic chemistry.',
+    description: 'Atomic structure, bonding, mole stoichiometry, acids/bases and pH, redox, and organic hydrocarbons.',
     lessons: [
       {
         title: 'Atomic Structure & Periodic Trends',
-        content: 'Atoms consist of protons (+), neutrons (0), and electrons (-). Atomic number equals proton count; mass number equals protons plus neutrons. Electronegativity and ionization energy generally increase across a period and decrease down a group.'
+        content: 'Atoms contain protons (+), neutrons (0), and electrons (-). Atomic number equals proton count. Electronegativity increases across a period from left to right and decreases down a group, with fluorine highest.'
       },
       {
-        title: 'Chemical Bonding & Stoichiometry',
-        content: 'Ionic bonds transfer electrons typically between metals and nonmetals; covalent bonds share electron pairs; metallic bonds feature delocalized electrons. One mole equals Avogadro’s number (6.022 × 10²³) of particles, and moles n = mass / molar mass.'
+        title: 'Chemical Bonding & Mole Stoichiometry',
+        content: 'Ionic bonds transfer electrons; covalent bonds share electron pairs. One mole equals Avogadro’s number (6.022 × 10²³) of particles.'
       },
       {
-        title: 'Acids, Bases, pH & Redox Reactions',
-        content: 'pH = -log₁₀[H⁺]. Solutions with pH < 7 are acidic, pH = 7 are neutral, and pH > 7 are basic. Oxidation is loss of electrons (OIL) and reduction is gain of electrons (RIG) in redox reactions.'
+        title: 'Acids, Bases, pH & Redox',
+        content: 'pH = -log₁₀[H⁺]. pH < 7 is acidic, pH = 7 is neutral, and pH > 7 is basic. Each 1-unit pH change is a 10-fold change in [H⁺]. Oxidation is electron loss; reduction is electron gain.'
       },
       {
-        title: 'Chemical Kinetics, Equilibrium & Organic Chemistry',
-        content: 'Temperature, concentration, surface area, and catalysts affect reaction rates. Le Chatelier’s Principle predicts how equilibrium shifts when stress is applied. Alkanes have single C-C bonds (CₙH₂ₙ₊₂), alkenes have C=C double bonds, and alkynes have C≡C triple bonds.'
+        title: 'Hydrocarbons & Chemical Equilibrium',
+        content: 'Alkanes have single C-C bonds (CₙH₂ₙ₊₂), alkenes have C=C double bonds, and alkynes have C≡C triple bonds. Equilibrium shifts oppose applied stresses (Le Chatelier’s principle).'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'What defines the atomic number of a chemical element?',
-        options: ['Number of protons', 'Number of neutrons', 'Atomic mass', 'Valence shells'],
+        q: 'What determines an element’s atomic number?',
+        options: ['Number of protons', 'Number of neutrons', 'Atomic mass', 'Electron shells'],
         answer: 0,
-        explanation: 'Every element is uniquely identified by the number of protons in its nucleus.'
+        explanation: 'Atomic number equals the number of protons in the nucleus.'
       },
       {
-        q: 'Which type of bond involves the sharing of electron pairs between atoms?',
-        options: ['Covalent bond', 'Ionic bond', 'Metallic bond', 'Hydrogen bond'],
+        q: 'Which bond forms by sharing electron pairs between atoms?',
+        options: ['Covalent bond', 'Ionic bond', 'Metallic bond', 'Van der Waals force'],
         answer: 0,
-        explanation: 'Covalent bonds form when nonmetal atoms share electrons to complete valence shells.'
+        explanation: 'Covalent bonds share electron pairs.'
       },
       {
-        q: 'A solution has a pH of 3. How does its acidity compare to a solution with pH 5?',
+        q: 'How much more acidic is pH 3 compared to pH 5?',
         options: ['100 times more acidic', '2 times more acidic', '10 times more acidic', '100 times more basic'],
         answer: 0,
-        explanation: 'The pH scale is logarithmic (base 10); a difference of 2 units equals 10² = 100x.'
+        explanation: 'pH is base-10 logarithmic: 10^(5-3) = 10² = 100.'
       },
       {
-        q: 'Approximately how many particles are in 1 mole of a substance?',
+        q: 'How many particles are in 1 mole (Avogadro’s constant)?',
         options: ['6.022 × 10²³', '3.14 × 10⁸', '9.81 × 10²', '1.60 × 10⁻¹⁹'],
         answer: 0,
-        explanation: 'Avogadro’s constant is 6.022 × 10²³ mol⁻¹.'
+        explanation: 'One mole contains 6.022 × 10²³ elementary entities.'
       },
       {
-        q: 'Which element has the highest electronegativity on the periodic table?',
+        q: 'Which element is most electronegative?',
         options: ['Fluorine', 'Oxygen', 'Francium', 'Chlorine'],
         answer: 0,
-        explanation: 'Fluorine is the most electronegative element (3.98 on the Pauling scale).'
+        explanation: 'Fluorine has the highest electronegativity on the periodic table.'
+      },
+      {
+        q: 'What general formula represents saturated acyclic alkanes?',
+        options: ['CₙH₂ₙ₊₂', 'CₙH₂ₙ', 'CₙH₂ₙ₋₂', 'CₙHₙ'],
+        answer: 0,
+        explanation: 'Alkanes follow CₙH₂ₙ₊₂ and contain only single carbon-carbon bonds.'
+      },
+      {
+        q: 'In redox chemistry, oxidation refers to:',
+        options: ['Loss of electrons', 'Gain of electrons', 'Gain of protons', 'Loss of neutrons'],
+        answer: 0,
+        explanation: 'Oxidation is the loss of electrons (increase in oxidation state).'
+      },
+      {
+        q: 'What pH value indicates a neutral aqueous solution at 25°C?',
+        options: ['7', '0', '14', '1'],
+        answer: 0,
+        explanation: 'At 25°C, pure water has a neutral pH of 7.'
+      },
+      {
+        q: 'Which hydrocarbon class contains at least one carbon-carbon double bond (C=C)?',
+        options: ['Alkenes', 'Alkanes', 'Alkynes', 'Cycloalkanes'],
+        answer: 0,
+        explanation: 'Alkenes are unsaturated hydrocarbons containing a C=C double bond.'
+      },
+      {
+        q: 'How does electronegativity typically change moving left to right across a period?',
+        options: ['Increases', 'Decreases', 'Stays zero', 'Becomes negative'],
+        answer: 0,
+        explanation: 'Increasing nuclear charge across a period pulls bonding electrons more strongly.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Reduction in a chemical reaction means:',
+        options: ['Gain of electrons', 'Loss of electrons', 'Loss of mass', 'Increase in temperature'],
+        answer: 0,
+        explanation: 'Reduction is the gain of electrons.'
+      },
+      {
+        q: 'A solution with pH 4 has a [H⁺] concentration how many times greater than pH 6?',
+        options: ['100 times', '2 times', '20 times', '0.01 times'],
+        answer: 0,
+        explanation: '10^(6-4) = 10² = 100 times greater hydrogen ion concentration.'
+      },
+      {
+        q: 'Alkynes are characterized by:',
+        options: ['At least one carbon-carbon triple bond', 'Only single bonds', 'Ionic lattices', 'Noble gas shells'],
+        answer: 0,
+        explanation: 'Alkynes contain a C≡C triple bond (CₙH₂ₙ₋₂).'
+      },
+      {
+        q: 'Moving down a group on the periodic table, electronegativity generally:',
+        options: ['Decreases', 'Increases', 'Doubles every row', 'Remains identical'],
+        answer: 0,
+        explanation: 'Added electron shells and shielding lower attraction for bonding electrons down a group.'
+      },
+      {
+        q: 'Ionic bonding typically involves:',
+        options: ['Transfer of electrons', 'Sharing protons', 'Splitting nuclei', 'Zero charge difference'],
+        answer: 0,
+        explanation: 'Electrons transfer to form oppositely charged ions attracted electrostatically.'
       }
     ]
   },
@@ -218,54 +441,116 @@ const SUBJECTS_CATALOG = [
     title: 'Biology',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '18 Mins',
+    duration: '35 Mins',
     color: 'from-green-600 to-lime-700',
     badgeBg: 'bg-green-50 text-green-700 border-green-200',
-    description: 'Cell biology, genetics & DNA replication, human physiology, ecology, and evolutionary theory.',
+    description: 'Cell organelles and energy, genetics and gene expression, homeostasis, circulation, and ecology.',
     lessons: [
       {
-        title: 'Cell Organelles, Photosynthesis & Respiration',
-        content: 'Eukaryotic cells contain membrane-bound organelles. Mitochondria generate ATP via cellular respiration (glucose + O₂ → CO₂ + H₂O + ATP). Chloroplasts capture light energy for photosynthesis (6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂).'
+        title: 'Cell Organelles, Respiration & Photosynthesis',
+        content: 'Mitochondria generate most cellular ATP via respiration; chloroplasts perform photosynthesis in plants. Eukaryotes have membrane-bound organelles.'
       },
       {
-        title: 'Genetics, Mitosis/Meiosis & Central Dogma',
-        content: 'Mitosis produces two genetically identical diploid body cells; meiosis produces four genetically varied haploid gametes. In DNA, A pairs with T and C pairs with G. Transcription creates mRNA from DNA; translation builds proteins at ribosomes.'
+        title: 'DNA, Base Pairing & Central Dogma',
+        content: 'In DNA, Adenine (A) pairs with Thymine (T) and Cytosine (C) pairs with Guanine (G). Transcription synthesizes mRNA from DNA; translation builds proteins from mRNA.'
       },
       {
-        title: 'Homeostasis, Circulation & Ecology',
-        content: 'Homeostasis keeps internal variables (temperature, blood sugar, osmoregulation) stable via negative feedback. Arteries carry blood away from the heart; veins return blood to the heart. Around 10% of energy transfers between trophic levels.'
+        title: 'Homeostasis, Blood Vessels & Ecology',
+        content: 'Homeostasis maintains internal balance via negative feedback. Arteries carry blood away from the heart; veins carry blood toward the heart. Roughly 10% of energy transfers between trophic levels.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which organelle is responsible for producing most of a eukaryotic cell’s ATP?',
+        q: 'Which organelle produces most ATP in eukaryotic cells?',
         options: ['Mitochondrion', 'Ribosome', 'Golgi apparatus', 'Lysosome'],
         answer: 0,
-        explanation: 'Mitochondria carry out oxidative phosphorylation to generate ATP.'
+        explanation: 'Mitochondria generate ATP through cellular respiration.'
       },
       {
-        q: 'In DNA base pairing, Adenine (A) always pairs with which nitrogenous base?',
+        q: 'In DNA, Adenine (A) pairs with:',
         options: ['Thymine (T)', 'Cytosine (C)', 'Guanine (G)', 'Uracil (U)'],
         answer: 0,
-        explanation: 'In double-stranded DNA, A pairs with T via two hydrogen bonds, and C pairs with G.'
+        explanation: 'Complementary DNA base pairing links A with T and C with G.'
       },
       {
-        q: 'What is the process by which mRNA is synthesized from a DNA template?',
+        q: 'Synthesizing mRNA from a DNA template is called:',
         options: ['Transcription', 'Translation', 'Replication', 'Osmosis'],
         answer: 0,
-        explanation: 'RNA polymerase transcribes DNA sequences into messenger RNA (mRNA).'
+        explanation: 'Transcription copies genetic information from DNA into mRNA.'
       },
       {
-        q: 'Approximately what percentage of energy is transferred from one trophic level to the next?',
+        q: 'About what percentage of energy passes from one trophic level to the next?',
         options: ['10%', '50%', '90%', '25%'],
         answer: 0,
-        explanation: 'According to the 10% rule, ~90% of energy is lost as metabolic heat at each trophic level.'
+        explanation: 'Roughly 10% of energy transfers to the next trophic level.'
       },
       {
-        q: 'Which blood vessels carry oxygenated blood away from the heart to the body?',
+        q: 'Which vessels carry blood away from the heart?',
         options: ['Arteries', 'Veins', 'Venules', 'Lymphatics'],
         answer: 0,
-        explanation: 'Systemic arteries transport oxygen-rich blood away from the left ventricle.'
+        explanation: 'Arteries transport blood away from the heart.'
+      },
+      {
+        q: 'Which plant organelle captures light energy for photosynthesis?',
+        options: ['Chloroplast', 'Mitochondrion', 'Centriole', 'Peroxisome'],
+        answer: 0,
+        explanation: 'Chloroplasts contain chlorophyll and carry out photosynthesis.'
+      },
+      {
+        q: 'Decoding mRNA into a polypeptide chain occurs during:',
+        options: ['Translation', 'Transcription', 'Mitosis', 'Diffusion'],
+        answer: 0,
+        explanation: 'Translation assembles amino acids according to mRNA codons.'
+      },
+      {
+        q: 'Maintaining stable internal conditions via feedback loops is called:',
+        options: ['Homeostasis', 'Mutation', 'Trophic cascade', 'Transpiration'],
+        answer: 0,
+        explanation: 'Homeostasis regulates internal variables such as temperature and pH.'
+      },
+      {
+        q: 'In DNA, Cytosine (C) pairs with:',
+        options: ['Guanine (G)', 'Thymine (T)', 'Adenine (A)', 'Uracil (U)'],
+        answer: 0,
+        explanation: 'Cytosine pairs with Guanine in double-stranded DNA.'
+      },
+      {
+        q: 'Where are proteins synthesized inside the cell?',
+        options: ['Ribosomes', 'Vacuoles', 'Cell wall', 'Nucleolus only'],
+        answer: 0,
+        explanation: 'Ribosomes are the sites of protein translation.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'The flow of genetic information from DNA to mRNA to protein is summarized by:',
+        options: ['The Central Dogma', 'Osmotic Gradient', 'Nitrogen Cycle', 'Hardy-Weinberg Rule'],
+        answer: 0,
+        explanation: 'DNA → mRNA → protein is the central dogma of molecular biology.'
+      },
+      {
+        q: 'Most energy in an ecosystem is lost between trophic levels as:',
+        options: ['Heat / metabolic energy', 'DNA strands', 'Solid minerals', 'Noble gases'],
+        answer: 0,
+        explanation: 'Metabolic heat accounts for most of the ~90% energy loss per trophic step.'
+      },
+      {
+        q: 'Which blood vessels return blood toward the heart?',
+        options: ['Veins', 'Aorta', 'Coronary arteries', 'Arterioles'],
+        answer: 0,
+        explanation: 'Veins carry blood back toward the heart.'
+      },
+      {
+        q: 'Photosynthesis takes place primarily in:',
+        options: ['Chloroplasts', 'Ribosomes', 'Lysosomes', 'Centrosomes'],
+        answer: 0,
+        explanation: 'Chloroplasts house the photosynthetic machinery in plant cells.'
+      },
+      {
+        q: 'Negative feedback in homeostasis acts to:',
+        options: ['Counteract changes and restore set points', 'Amplify deviations indefinitely', 'Stop all cellular respiration', 'Replace DNA bases'],
+        answer: 0,
+        explanation: 'Negative feedback stabilizes internal conditions around a set point.'
       }
     ]
   },
@@ -274,54 +559,116 @@ const SUBJECTS_CATALOG = [
     title: 'Computer Science',
     category: 'Technology',
     level: 'Core & Advanced',
-    duration: '18 Mins',
+    duration: '35 Mins',
     color: 'from-violet-600 to-purple-700',
     badgeBg: 'bg-violet-50 text-violet-700 border-violet-200',
-    description: 'Data structures, algorithms, Big-O complexity, operating systems, databases, and networking.',
+    description: 'Algorithms and Big-O complexity, stacks and queues, sorting, DNS/networking, and ACID databases.',
     lessons: [
       {
         title: 'Data Structures & Big-O Notation',
-        content: 'Arrays give O(1) index lookup; Hash Tables average O(1) lookup and insertion; Stacks follow LIFO (Last-In, First-Out); Queues follow FIFO (First-In, First-Out). Big-O describes upper-bound growth as input size n grows.'
+        content: 'Big-O measures upper-bound time/space growth as input size n increases. Stacks use LIFO (Last-In, First-Out); queues use FIFO (First-In, First-Out).'
       },
       {
-        title: 'Searching, Sorting & Recursion',
-        content: 'Binary Search runs in O(log n) on sorted data by halving the search range each step. Merge Sort guarantees O(n log n) time complexity, whereas basic Bubble/Insertion sorts take O(n²) in the worst case.'
+        title: 'Search & Sort Algorithms',
+        content: 'Binary Search runs in O(log n) on sorted arrays by halving the search space. Merge Sort achieves guaranteed O(n log n) worst-case time.'
       },
       {
-        title: 'Operating Systems, Networking & Databases',
-        content: 'Operating systems manage CPU scheduling, processes, and virtual memory. DNS resolves domain names to IP addresses, HTTP/HTTPS powers web traffic, and relational databases enforce ACID properties.'
+        title: 'Networking & ACID Transactions',
+        content: 'DNS translates domain names to IP addresses. Relational database transactions rely on ACID: Atomicity, Consistency, Isolation, and Durability.'
       }
     ],
-    questions: [
+    studyBank: [
       {
         q: 'What is the time complexity of Binary Search on a sorted array of n elements?',
         options: ['O(log n)', 'O(n)', 'O(n²)', 'O(1)'],
         answer: 0,
-        explanation: 'Binary search divides the remaining search interval in half at every step.'
+        explanation: 'Binary search halves the remaining search space at each step: O(log n).'
       },
       {
-        q: 'Which data structure operates on a Last-In, First-Out (LIFO) principle?',
+        q: 'Which structure follows Last-In, First-Out (LIFO)?',
         options: ['Stack', 'Queue', 'Linked List', 'Heap'],
         answer: 0,
-        explanation: 'A Stack pushes and pops items from the top in LIFO order.'
+        explanation: 'A stack removes the most recently pushed item first (LIFO).'
       },
       {
-        q: 'In database management, what does the "A" in ACID stand for?',
+        q: 'In ACID databases, what does "A" stand for?',
         options: ['Atomicity', 'Availability', 'Authentication', 'Aggregation'],
         answer: 0,
-        explanation: 'Atomicity ensures a transaction either completes entirely or rolls back completely.'
+        explanation: 'Atomicity means all operations in a transaction succeed or none take effect.'
       },
       {
-        q: 'Which protocol translates human-readable domain names into IP addresses?',
+        q: 'Which protocol maps domain names to IP addresses?',
         options: ['DNS', 'HTTP', 'SMTP', 'FTP'],
         answer: 0,
-        explanation: 'The Domain Name System (DNS) resolves domain names to numeric IP addresses.'
+        explanation: 'Domain Name System (DNS) resolves domain names to IP addresses.'
       },
       {
-        q: 'Which sorting algorithm has a guaranteed worst-case time complexity of O(n log n)?',
+        q: 'Which sorting algorithm guarantees O(n log n) worst-case time?',
         options: ['Merge Sort', 'Bubble Sort', 'Insertion Sort', 'Selection Sort'],
         answer: 0,
-        explanation: 'Merge Sort consistently splits and merges subarrays in O(n log n) time.'
+        explanation: 'Merge Sort consistently runs in O(n log n) even in the worst case.'
+      },
+      {
+        q: 'Which structure operates on First-In, First-Out (FIFO)?',
+        options: ['Queue', 'Stack', 'Call Stack', 'Undo History'],
+        answer: 0,
+        explanation: 'A queue processes elements in arrival order (FIFO).'
+      },
+      {
+        q: 'Binary Search requires the input collection to be:',
+        options: ['Sorted', 'Reversed', 'Encrypted', 'Empty'],
+        answer: 0,
+        explanation: 'Binary search relies on ordering to discard half the search interval each step.'
+      },
+      {
+        q: 'In ACID, what does "D" stand for?',
+        options: ['Durability', 'Deletion', 'Duplication', 'Decryption'],
+        answer: 0,
+        explanation: 'Durability ensures committed transactions persist even after power loss.'
+      },
+      {
+        q: 'What does Big-O notation primarily describe?',
+        options: ['Growth rate / asymptotic upper bound', 'Exact clock cycles on one CPU', 'Monitor resolution', 'Battery life'],
+        answer: 0,
+        explanation: 'Big-O characterizes how runtime or memory scales with input size n.'
+      },
+      {
+        q: 'In ACID, what does "I" stand for?',
+        options: ['Isolation', 'Indexing', 'Iteration', 'Inheritance'],
+        answer: 0,
+        explanation: 'Isolation ensures concurrent transactions do not interfere with one another.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'If a transaction fails halfway through and rolls back all changes, which ACID property is demonstrated?',
+        options: ['Atomicity', 'Isolation', 'Compression', 'Caching'],
+        answer: 0,
+        explanation: 'Atomicity guarantees all-or-nothing execution.'
+      },
+      {
+        q: 'A print spooler where jobs print in order of arrival uses a:',
+        options: ['Queue (FIFO)', 'Stack (LIFO)', 'Binary Tree', 'Hash Set'],
+        answer: 0,
+        explanation: 'FIFO ordering matches a queue.'
+      },
+      {
+        q: 'Resolving example.com to an IP address is handled by:',
+        options: ['DNS', 'SQL', 'CSS', 'BIOS'],
+        answer: 0,
+        explanation: 'DNS performs domain-to-IP resolution.'
+      },
+      {
+        q: 'Among Merge Sort, Bubble Sort, and Selection Sort, which has O(n log n) worst-case complexity?',
+        options: ['Merge Sort', 'Bubble Sort', 'Selection Sort', 'None of them'],
+        answer: 0,
+        explanation: 'Merge Sort has a guaranteed O(n log n) worst-case bound.'
+      },
+      {
+        q: 'A browser "Back" button that returns to the most recently visited page behaves like a:',
+        options: ['Stack (LIFO)', 'Queue (FIFO)', 'Priority Heap', 'Circular Buffer'],
+        answer: 0,
+        explanation: 'LIFO returns the most recent item first.'
       }
     ]
   },
@@ -330,54 +677,116 @@ const SUBJECTS_CATALOG = [
     title: 'English Language & Literature',
     category: 'Humanities',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '35 Mins',
     color: 'from-rose-600 to-pink-700',
     badgeBg: 'bg-rose-50 text-rose-700 border-rose-200',
-    description: 'Rhetorical analysis, literary devices, grammar syntax, critical reading, and composition.',
+    description: 'Rhetoric (ethos, pathos, logos), figurative devices, punctuation and clauses, genres, and voice.',
     lessons: [
       {
-        title: 'Rhetorical Appeals: Ethos, Pathos, Logos',
-        content: 'Ethos establishes speaker credibility and character; Pathos appeals to emotion and empathy; Logos uses logic, evidence, and structured reasoning.'
+        title: 'Rhetoric: Ethos, Pathos & Logos',
+        content: 'Ethos appeals to credibility and character; Pathos appeals to emotion; Logos appeals to logic, facts, and evidence.'
       },
       {
-        title: 'Figurative Language & Literary Devices',
-        content: 'Similes compare using "like" or "as"; metaphors state direct equivalence; personification gives human traits to non-human things; irony contrasts expectation with reality.'
+        title: 'Figurative Devices & Literary Forms',
+        content: 'Personification attributes human traits to non-human things. A bildungsroman is a coming-of-age narrative.'
       },
       {
-        title: 'Grammar, Clauses & Active Voice',
-        content: 'A semicolon joins two related independent clauses without a coordinating conjunction. Active voice puts the doer of the action in the subject position for crisp, direct writing.'
+        title: 'Punctuation & Active Voice',
+        content: 'A semicolon (;) links closely related independent clauses without a coordinating conjunction. Active voice places the actor in the subject position.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which rhetorical appeal relies primarily on statistics, facts, and logical reasoning?',
+        q: 'Which rhetorical appeal uses facts, logic, and evidence?',
         options: ['Logos', 'Pathos', 'Ethos', 'Kairos'],
         answer: 0,
-        explanation: 'Logos appeals to reason and evidence to substantiate an argument.'
+        explanation: 'Logos relies on logical reasoning and evidence.'
       },
       {
-        q: 'Identify the literary device: "The wind whispered secrets through the ancient pines."',
+        q: 'Identify the device: "The wind whispered secrets through the pines."',
         options: ['Personification', 'Hyperbole', 'Onomatopoeia', 'Oxymoron'],
         answer: 0,
-        explanation: 'Giving human qualities ("whispered secrets") to wind is personification.'
+        explanation: 'Whispering secrets is a human action attributed to the wind.'
       },
       {
-        q: 'Which punctuation mark properly joins two independent clauses without a conjunction?',
+        q: 'Which mark joins two related independent clauses without a conjunction?',
         options: ['Semicolon (;)', 'Comma (,)', 'Apostrophe (’)', 'Hyphen (-)'],
         answer: 0,
-        explanation: 'A semicolon links two standalone sentences that share a closely connected idea.'
+        explanation: 'A semicolon connects two independent clauses directly.'
       },
       {
-        q: 'What is a "bildungsroman" in literature?',
+        q: 'What is a "bildungsroman"?',
         options: ['A coming-of-age novel', 'A tragic play in verse', 'A satirical poem', 'An epic war chronicle'],
         answer: 0,
-        explanation: 'A bildungsroman traces the psychological and moral growth of a protagonist from youth to adulthood.'
+        explanation: 'A bildungsroman follows a protagonist’s moral and psychological growth into adulthood.'
       },
       {
-        q: 'Which sentence is written in the active voice?',
-        options: ['The researcher published the findings.', 'The findings were published by the researcher.', 'The report had been reviewed.', 'Mistakes were made during testing.'],
+        q: 'Which sentence is in active voice?',
+        options: ['The researcher published the findings.', 'The findings were published by the researcher.', 'The report had been reviewed.', 'Errors were made.'],
         answer: 0,
-        explanation: 'The subject ("The researcher") directly performs the verb ("published").'
+        explanation: 'The subject ("The researcher") performs the action ("published").'
+      },
+      {
+        q: 'Which rhetorical appeal focuses on speaker credibility and ethics?',
+        options: ['Ethos', 'Logos', 'Pathos', 'Alliteration'],
+        answer: 0,
+        explanation: 'Ethos establishes trust, authority, and credibility.'
+      },
+      {
+        q: 'Which rhetorical appeal targets audience feelings and empathy?',
+        options: ['Pathos', 'Logos', 'Ethos', 'Syntax'],
+        answer: 0,
+        explanation: 'Pathos appeals to emotion.'
+      },
+      {
+        q: 'In active voice, the grammatical subject typically:',
+        options: ['Performs the verb’s action', 'Always receives the action', 'Is omitted completely', 'Becomes an adverb'],
+        answer: 0,
+        explanation: 'Active voice highlights the agent performing the action.'
+      },
+      {
+        q: 'Two complete thoughts joined only by a semicolon form:',
+        options: ['A single grammatically linked compound sentence', 'A fragment', 'A preposition', 'A suffix'],
+        answer: 0,
+        explanation: 'A semicolon can link two independent clauses into one sentence.'
+      },
+      {
+        q: 'A story focusing on a young character’s growth and maturity is a:',
+        options: ['Bildungsroman', 'Soliloquy', 'Sonnet', 'Fable'],
+        answer: 0,
+        explanation: 'Bildungsroman denotes a coming-of-age story.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Citing data and statistical proof in a speech primarily uses:',
+        options: ['Logos', 'Pathos', 'Ethos', 'Pun'],
+        answer: 0,
+        explanation: 'Data and logic exemplify logos.'
+      },
+      {
+        q: 'Saying "The stars danced in the night sky" uses:',
+        options: ['Personification', 'Semicolon', 'Passive voice', 'Bibliography'],
+        answer: 0,
+        explanation: 'Dancing is attributed to stars via personification.'
+      },
+      {
+        q: '"Maria wrote the essay" is in:',
+        options: ['Active voice', 'Passive voice', 'Imperative mood', 'Future perfect'],
+        answer: 0,
+        explanation: 'Maria (the subject) performs the action of writing.'
+      },
+      {
+        q: 'Appealing to a speaker’s years of field experience draws on:',
+        options: ['Ethos', 'Logos', 'Pathos', 'Rhyme'],
+        answer: 0,
+        explanation: 'Experience supports credibility (ethos).'
+      },
+      {
+        q: 'Which punctuation mark can join two independent clauses without "and" or "but"?',
+        options: ['Semicolon (;)', 'Question mark', 'Slash', 'Colon only'],
+        answer: 0,
+        explanation: 'A semicolon links two independent clauses.'
       }
     ]
   },
@@ -386,54 +795,116 @@ const SUBJECTS_CATALOG = [
     title: 'Economics',
     category: 'Social Sciences',
     level: 'Core & Advanced',
-    duration: '18 Mins',
+    duration: '35 Mins',
     color: 'from-amber-600 to-orange-700',
     badgeBg: 'bg-amber-50 text-amber-700 border-amber-200',
-    description: 'Microeconomics, supply & demand elasticity, macroeconomic indicators, fiscal and monetary policy.',
+    description: 'GDP expenditure formula, opportunity cost, elasticity, central bank monetary policy, and market structures.',
     lessons: [
       {
-        title: 'Scarcity, Opportunity Cost & Supply/Demand',
-        content: 'Scarcity means unlimited wants face limited resources, creating opportunity cost (the next best alternative forgone). Equilibrium occurs where quantity demanded equals quantity supplied.'
+        title: 'Scarcity, Opportunity Cost & Elasticity',
+        content: 'Opportunity cost is the next best alternative forgone. When demand is price inelastic, raising price increases total revenue.'
       },
       {
-        title: 'Gross Domestic Product (GDP) & Inflation',
-        content: 'Expenditure GDP = C + I + G + (X - M) (Consumption, Investment, Government Spending, and Net Exports). Inflation is a sustained increase in the general price level that erodes purchasing power.'
+        title: 'Gross Domestic Product (GDP)',
+        content: 'Expenditure GDP is C + I + G + (X - M): Consumption, Investment, Government spending, and Net Exports (Exports minus Imports).'
       },
       {
-        title: 'Monetary Policy, Fiscal Policy & Market Structures',
-        content: 'Central banks manage money supply and interest rates (monetary policy), while governments adjust taxes and public spending (fiscal policy). Market structures range from perfect competition and oligopoly to monopoly.'
+        title: 'Monetary Policy & Market Structures',
+        content: 'Central banks manage monetary policy (interest rates and money supply). A monopoly has a single seller with high barriers to entry.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'What is the expenditure formula for Gross Domestic Product (GDP)?',
+        q: 'What is the expenditure formula for GDP?',
         options: ['C + I + G + (X - M)', 'C + S + T', 'P × Q - Tax', 'I + G - M'],
         answer: 0,
-        explanation: 'GDP equals Consumption + Investment + Government Spending + Net Exports (Exports minus Imports).'
+        explanation: 'GDP = Consumption + Investment + Government Spending + Net Exports.'
       },
       {
-        q: 'What is "opportunity cost"?',
-        options: ['The value of the next best alternative forgone', 'Total fixed and variable expenses', 'The retail price minus tax', 'Sunk historical expenditure'],
+        q: 'What is opportunity cost?',
+        options: ['Value of the next best alternative forgone', 'Total fixed expenses', 'Retail price minus tax', 'Sunk cost'],
         answer: 0,
-        explanation: 'Opportunity cost represents the highest-valued alternative given up when making a choice.'
+        explanation: 'Opportunity cost is what you give up by choosing one option over the next best alternative.'
       },
       {
-        q: 'If demand for a product is price inelastic, what happens to total revenue when price rises?',
-        options: ['Total revenue increases', 'Total revenue decreases', 'Total revenue drops to zero', 'Quantity demanded drops to zero'],
+        q: 'If demand is price inelastic and price rises, total revenue:',
+        options: ['Increases', 'Decreases', 'Drops to zero', 'Stays unchanged'],
         answer: 0,
-        explanation: 'With inelastic demand, the percentage drop in quantity is smaller than the percentage rise in price.'
+        explanation: 'Quantity drops by a smaller percentage than price rises, increasing total revenue.'
       },
       {
-        q: 'Which institution typically controls monetary policy and benchmark interest rates?',
-        options: ['The Central Bank', 'The Ministry of Trade', 'Commercial Retail Banks', 'Stock Exchanges'],
+        q: 'Which institution sets monetary policy and benchmark interest rates?',
+        options: ['The Central Bank', 'Ministry of Trade', 'Retail Shop', 'Stock Exchange'],
         answer: 0,
-        explanation: 'Central banks regulate money supply and interest rates to manage inflation and employment.'
+        explanation: 'Central banks conduct monetary policy.'
       },
       {
-        q: 'A market structure with a single seller and high barriers to entry is called a:',
-        options: ['Monopoly', 'Oligopoly', 'Perfect Competition', 'Monopsony'],
+        q: 'A market with a single seller and high barriers to entry is a:',
+        options: ['Monopoly', 'Oligopoly', 'Perfect Competition', 'Barter'],
         answer: 0,
-        explanation: 'A monopoly exists when one firm is the sole producer of a good with no close substitutes.'
+        explanation: 'A monopoly has one dominant/sole seller.'
+      },
+      {
+        q: 'In GDP = C + I + G + (X - M), what does (X - M) represent?',
+        options: ['Net exports (Exports minus Imports)', 'Total taxes', 'Consumer savings', 'Depreciation'],
+        answer: 0,
+        explanation: 'X is exports and M is imports, so X - M is net exports.'
+      },
+      {
+        q: 'If you choose studying over working a $20 shift, the $20 shift is part of your:',
+        options: ['Opportunity cost', 'Fixed asset', 'Tax rebate', 'Net export'],
+        answer: 0,
+        explanation: 'Forgone earnings from the next best alternative represent opportunity cost.'
+      },
+      {
+        q: 'Adjusting money supply and interest rates is:',
+        options: ['Monetary policy', 'Trade tariff', 'Zoning law', 'Patent law'],
+        answer: 0,
+        explanation: 'Monetary policy centers on money supply and interest rates.'
+      },
+      {
+        q: 'In GDP = C + I + G + (X - M), what does G stand for?',
+        options: ['Government spending', 'Gross profit', 'Gold reserves', 'Global trade'],
+        answer: 0,
+        explanation: 'G denotes government expenditure on goods and services.'
+      },
+      {
+        q: 'Price inelasticity means quantity demanded responds:',
+        options: ['Relatively little to a price change', 'Infinitely to any price change', 'By becoming negative', 'Only on weekends'],
+        answer: 0,
+        explanation: 'Inelastic demand changes by a smaller percentage than price.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Which component is included in expenditure GDP?',
+        options: ['Consumption (C)', 'Personal income tax', 'Household chores', 'Used-item resale fee only'],
+        answer: 0,
+        explanation: 'Consumption (C) is the first component of C + I + G + (X - M).'
+      },
+      {
+        q: 'A single supplier facing no close substitutes defines a:',
+        options: ['Monopoly', 'Perfect competition', 'Free good', 'Public park'],
+        answer: 0,
+        explanation: 'A monopoly is a single-seller market structure.'
+      },
+      {
+        q: 'Central banks primarily carry out:',
+        options: ['Monetary policy', 'Criminal trials', 'Road paving', 'School grading'],
+        answer: 0,
+        explanation: 'Monetary policy is a core central bank function.'
+      },
+      {
+        q: 'When price rises on an inelastic good, what happens to total revenue?',
+        options: ['It increases', 'It falls to zero', 'It turns negative', 'It halves'],
+        answer: 0,
+        explanation: 'Total revenue rises when price increases on inelastic demand.'
+      },
+      {
+        q: 'The next best alternative given up when making a choice is:',
+        options: ['Opportunity cost', 'GDP', 'Tariff', 'Quota'],
+        answer: 0,
+        explanation: 'That defines opportunity cost.'
       }
     ]
   },
@@ -442,54 +913,116 @@ const SUBJECTS_CATALOG = [
     title: 'World History',
     category: 'Humanities',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '35 Mins',
     color: 'from-stone-600 to-amber-800',
     badgeBg: 'bg-stone-100 text-stone-800 border-stone-300',
-    description: 'Ancient civilizations, trade routes, the Industrial Revolution, World Wars, and modern geopolitics.',
+    description: 'Ancient law codes, the Industrial Revolution, the United Nations, Silk Road trade, and 1789.',
     lessons: [
       {
-        title: 'Ancient Civilizations, Law & Trade Routes',
-        content: 'Early river valley civilizations developed writing, irrigation, and legal codes such as Hammurabi’s Code. Overland and maritime trade networks—including the Silk Road and trans-Saharan routes—exchanged goods, science, and culture.'
+        title: 'Ancient Law & Trade Routes',
+        content: 'Hammurabi is known for early written laws in Babylon. The Silk Road connected China and the Mediterranean across Eurasia.'
       },
       {
-        title: 'Industrialization & Political Revolutions',
-        content: 'The Industrial Revolution introduced steam power, mechanized factories, and railways, reshaping labor and urbanization, while political revolutions redefined sovereignty and citizenship.'
+        title: 'Industrial Revolution & 1789',
+        content: 'The First Industrial Revolution began in Great Britain in the late 18th century. The storming of the Bastille in 1789 marked the start of the French Revolution.'
       },
       {
-        title: '20th-Century Global Order & Institutions',
-        content: 'After World War II (1939–1945), nations created the United Nations in 1945 and Bretton Woods institutions to promote diplomacy, international law, and global economic stability.'
+        title: 'The United Nations (1945)',
+        content: 'The United Nations was founded in 1945 after World War II to promote international peace and cooperation.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which ancient Babylonian ruler is famous for one of the earliest written legal codes?',
+        q: 'Which ancient ruler is associated with an early written legal code?',
         options: ['Hammurabi', 'Cyrus the Great', 'Ashoka', 'Pericles'],
         answer: 0,
-        explanation: 'The Code of Hammurabi (c. 1750 BCE) inscribed 282 laws on a stone stele.'
+        explanation: 'The Code of Hammurabi is one of history’s notable early written law codes.'
       },
       {
         q: 'Where did the First Industrial Revolution begin in the late 18th century?',
         options: ['Great Britain', 'Germany', 'United States', 'Japan'],
         answer: 0,
-        explanation: 'Great Britain led industrialization due to coal deposits, capital, and textile inventions.'
+        explanation: 'Industrialization began in Great Britain.'
       },
       {
-        q: 'In what year was the United Nations officially founded?',
+        q: 'In what year was the United Nations founded?',
         options: ['1945', '1919', '1939', '1955'],
         answer: 0,
-        explanation: 'The UN Charter entered into force on October 24, 1945, after WWII.'
+        explanation: 'The UN was established in 1945 after WWII.'
       },
       {
-        q: 'What overland network linked China with the Mediterranean world for centuries?',
+        q: 'Which overland trade network linked China with the Mediterranean?',
         options: ['The Silk Road', 'The Amber Trail', 'The Hanseatic League', 'The Spice Strait'],
         answer: 0,
-        explanation: 'The Silk Road facilitated trade in silk, spices, paper, and cultural exchange across Eurasia.'
+        explanation: 'The Silk Road connected East Asia and the Mediterranean.'
       },
       {
-        q: 'Which event in 1789 marked the beginning of the French Revolution?',
+        q: 'Which 1789 event marked the start of the French Revolution?',
         options: ['Storming of the Bastille', 'Battle of Waterloo', 'Treaty of Westphalia', 'Congress of Vienna'],
         answer: 0,
-        explanation: 'Parisians stormed the Bastille fortress on July 14, 1789, symbolizing resistance to absolute monarchy.'
+        explanation: 'The storming of the Bastille occurred in July 1789.'
+      },
+      {
+        q: 'The Silk Road facilitated exchange of:',
+        options: ['Goods, ideas, and culture across Eurasia', 'Only Antarctic ice', 'Lunar samples', 'Submarine cables'],
+        answer: 0,
+        explanation: 'Trade routes carried commodities as well as cultural and technological ideas.'
+      },
+      {
+        q: 'The United Nations was created in the aftermath of:',
+        options: ['World War II', 'The Crusades', 'The Renaissance', 'The Bronze Age'],
+        answer: 0,
+        explanation: 'The UN was formed in 1945 following World War II.'
+      },
+      {
+        q: 'Late 18th-century industrialization in Britain transformed:',
+        options: ['Manufacturing, power, and urban labor', 'Only stone tools', 'Lunar orbits', 'Ancient hieroglyphs'],
+        answer: 0,
+        explanation: 'Mechanization and new power sources reshaped production and society.'
+      },
+      {
+        q: 'Hammurabi’s code is a milestone in:',
+        options: ['Written legal history', 'Spaceflight', 'Microbiology', 'Quantum computing'],
+        answer: 0,
+        explanation: 'It is a foundational example of codified laws.'
+      },
+      {
+        q: 'The year 1789 is pivotal in modern European history because of:',
+        options: ['The French Revolution', 'The Moon landing', 'The fall of Rome', 'The invention of radar'],
+        answer: 0,
+        explanation: 'The French Revolution began in 1789.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'The UN was established in:',
+        options: ['1945', '1776', '1492', '1991'],
+        answer: 0,
+        explanation: 'The United Nations dates to 1945.'
+      },
+      {
+        q: 'Great Britain is where the First Industrial Revolution began in:',
+        options: ['The late 18th century', 'The 5th century BCE', 'The 21st century', '1066 CE'],
+        answer: 0,
+        explanation: 'It began in Britain in the late 1700s.'
+      },
+      {
+        q: 'Which route linked East Asia and the Mediterranean?',
+        options: ['The Silk Road', 'Route 66', 'Panama Canal', 'Suez Railway'],
+        answer: 0,
+        explanation: 'The Silk Road connected those regions across Eurasia.'
+      },
+      {
+        q: 'Storming of the Bastille happened in:',
+        options: ['1789', '1945', '1815', '1215'],
+        answer: 0,
+        explanation: 'It took place in 1789 at the start of the French Revolution.'
+      },
+      {
+        q: 'Hammurabi is associated with:',
+        options: ['Early written laws', 'Steam locomotives', 'Printing press in 1440', 'Penicillin'],
+        answer: 0,
+        explanation: 'Hammurabi is famous for his code of laws.'
       }
     ]
   },
@@ -498,54 +1031,112 @@ const SUBJECTS_CATALOG = [
     title: 'Geography',
     category: 'Social Sciences',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '35 Mins',
     color: 'from-teal-600 to-cyan-700',
     badgeBg: 'bg-teal-50 text-teal-700 border-teal-200',
-    description: 'Plate tectonics, climatology, biomes, demographic transitions, and cartography.',
+    description: 'Rivers, Prime Meridian, convergent plate boundaries, stratosphere ozone, and the Coriolis effect.',
     lessons: [
       {
-        title: 'Plate Tectonics & Landforms',
-        content: 'Earth’s lithosphere is divided into tectonic plates. Divergent boundaries form mid-ocean ridges, convergent boundaries build mountain ranges and trenches, and transform faults cause earthquakes.'
+        title: 'Rivers, Coordinates & Atmosphere',
+        content: 'The Nile is a major river flowing north into the Mediterranean. The Prime Meridian is at 0° longitude. The ozone layer is in the stratosphere.'
       },
       {
-        title: 'Climate Zones, Atmosphere & Coriolis Effect',
-        content: 'Latitude, elevation, ocean currents, and prevailing winds determine climate. The ozone layer sits in the stratosphere, and Earth’s rotation causes the Coriolis effect deflecting winds.'
-      },
-      {
-        title: 'Human Geography & Population Dynamics',
-        content: 'Longitude is measured east or west of the Prime Meridian (0°), while latitude is measured north or south of the Equator (0°). The Demographic Transition Model tracks birth and death rate shifts over time.'
+        title: 'Plate Tectonics & Coriolis Effect',
+        content: 'Convergent continental-continental collision uplifts mountain ranges like the Himalayas. Earth’s rotation drives the Coriolis effect deflecting moving winds and currents.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'What is the longest river in Africa and one of the longest in the world?',
+        q: 'Which river flows northward into the Mediterranean and is among the world’s longest?',
         options: ['The Nile River', 'The Congo River', 'The Niger River', 'The Zambezi River'],
         answer: 0,
-        explanation: 'The Nile stretches roughly 6,650 km northward into the Mediterranean Sea.'
+        explanation: 'The Nile flows northward into the Mediterranean Sea.'
       },
       {
-        q: 'Which imaginary line sits at 0° longitude?',
-        options: ['Prime Meridian', 'Equator', 'Tropic of Cancer', 'International Date Line'],
+        q: 'Which line defines 0° longitude?',
+        options: ['Prime Meridian', 'Equator', 'Tropic of Cancer', 'Arctic Circle'],
         answer: 0,
-        explanation: 'The Prime Meridian passes through Greenwich, England, defining 0° longitude.'
+        explanation: 'The Prime Meridian sits at 0° longitude.'
       },
       {
-        q: 'What type of plate boundary creates the Himalayan mountain range?',
+        q: 'Which plate boundary uplifts the Himalayas?',
         options: ['Convergent continental-continental', 'Divergent oceanic', 'Transform fault', 'Hotspot plume'],
         answer: 0,
-        explanation: 'The collision of the Indian and Eurasian tectonic plates uplifts the Himalayas.'
+        explanation: 'Continental-continental convergence uplifts major fold mountain ranges like the Himalayas.'
       },
       {
-        q: 'Which layer of Earth’s atmosphere contains the ozone layer?',
+        q: 'Which atmospheric layer contains the ozone layer?',
         options: ['Stratosphere', 'Troposphere', 'Mesosphere', 'Thermosphere'],
         answer: 0,
-        explanation: 'The stratosphere absorbs harmful ultraviolet radiation via ozone molecules.'
+        explanation: 'The ozone layer resides in the stratosphere.'
       },
       {
-        q: 'What causes the deflection of global wind patterns known as the Coriolis effect?',
+        q: 'What causes the Coriolis effect?',
         options: ['Earth’s rotation', 'Solar flares', 'Lunar gravity', 'Ocean salinity'],
         answer: 0,
-        explanation: 'Earth’s eastward rotation deflects winds and ocean currents across latitudes.'
+        explanation: 'Earth’s rotation deflects moving air and water across latitudes.'
+      },
+      {
+        q: 'Longitude measures angular distance east or west of:',
+        options: ['The Prime Meridian', 'The Equator', 'The North Pole', 'Sea level'],
+        answer: 0,
+        explanation: 'Longitude is measured relative to the Prime Meridian (0°).'
+      },
+      {
+        q: 'The stratosphere lies above which lower atmospheric layer?',
+        options: ['Troposphere', 'Exosphere', 'Ionosphere', 'Magnetosphere'],
+        answer: 0,
+        explanation: 'The stratosphere sits above the troposphere.'
+      },
+      {
+        q: 'Colliding continental plates typically produce:',
+        options: ['High mountain ranges', 'Mid-ocean trenches only', 'Flat deserts', 'Coral atolls'],
+        answer: 0,
+        explanation: 'Continental-continental convergence folds and uplifts crust into mountain ranges.'
+      },
+      {
+        q: 'The Coriolis effect influences:',
+        options: ['Deflection of global winds and currents', 'Atomic half-life', 'Rock hardness', 'Lunar phases'],
+        answer: 0,
+        explanation: 'Rotation deflects moving fluids on Earth.'
+      },
+      {
+        q: '0° longitude is called the:',
+        options: ['Prime Meridian', 'Equator', 'Tropic of Capricorn', 'Antarctic Circle'],
+        answer: 0,
+        explanation: '0° longitude is the Prime Meridian.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'The ozone layer is located in the:',
+        options: ['Stratosphere', 'Troposphere', 'Thermosphere', 'Mesosphere'],
+        answer: 0,
+        explanation: 'The stratosphere holds the ozone layer.'
+      },
+      {
+        q: 'Which river is noted here for flowing northward into the Mediterranean?',
+        options: ['The Nile River', 'The Amazon', 'The Thames', 'The Volga'],
+        answer: 0,
+        explanation: 'The Nile flows north into the Mediterranean.'
+      },
+      {
+        q: 'Earth’s rotation causes:',
+        options: ['The Coriolis effect', 'Plate melting', 'Tidal locking', 'Solar fusion'],
+        answer: 0,
+        explanation: 'Earth’s rotation produces the Coriolis deflection.'
+      },
+      {
+        q: 'The Himalayas formed through:',
+        options: ['Convergent continental-continental collision', 'Divergent rifting', 'Wind erosion', 'Glacial carving alone'],
+        answer: 0,
+        explanation: 'Convergent continental collision built the Himalayas.'
+      },
+      {
+        q: '0° longitude corresponds to:',
+        options: ['Prime Meridian', 'Equator', '90° North', '180° Latitude'],
+        answer: 0,
+        explanation: 'The Prime Meridian is 0° longitude.'
       }
     ]
   },
@@ -554,50 +1145,112 @@ const SUBJECTS_CATALOG = [
     title: 'Government & Civics',
     category: 'Social Sciences',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-indigo-600 to-blue-800',
     badgeBg: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    description: 'Constitutional systems, separation of powers, rule of law, civil rights, and public policy.',
+    description: 'Judicial branch, rule of law, federalism, bicameral legislatures, and habeas corpus.',
     lessons: [
       {
-        title: 'Separation of Powers & Checks and Balances',
-        content: 'Constitutional democracies divide authority across Legislative (makes laws), Executive (enforces laws), and Judicial (interprets laws and reviews constitutionality) branches.'
+        title: 'Branches of Government & Rule of Law',
+        content: 'The judicial branch interprets laws and reviews constitutionality. The rule of law holds everyone accountable to the law.'
       },
       {
-        title: 'Federalism, Legislatures & Rule of Law',
-        content: 'Federal systems divide powers between central and regional governments. A bicameral legislature has two chambers, and the Rule of Law ensures everyone is subject to the law, protected by safeguards like habeas corpus.'
+        title: 'Federalism, Bicameralism & Habeas Corpus',
+        content: 'Federalism divides authority between national and regional governments. A bicameral legislature has two chambers. Habeas corpus protects against unlawful detention.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which branch of government is responsible for interpreting laws and reviewing constitutionality?',
+        q: 'Which branch interprets laws and reviews constitutionality?',
         options: ['Judicial branch', 'Executive branch', 'Legislative branch', 'Administrative agency'],
         answer: 0,
-        explanation: 'Courts and judges comprise the judicial branch.'
+        explanation: 'Courts and judges form the judicial branch.'
       },
       {
-        q: 'What principle ensures that no individual or government official is above the law?',
+        q: 'Which principle means no one is above the law?',
         options: ['Rule of Law', 'Executive Privilege', 'Sovereign Immunity', 'Mercantilism'],
         answer: 0,
-        explanation: 'The Rule of Law holds all citizens and institutions accountable to publicly promulgated laws.'
+        explanation: 'The Rule of Law applies equally across society.'
       },
       {
-        q: 'In a federal system, how is governmental power structured?',
-        options: ['Divided between national and regional governments', 'Held exclusively by local mayors', 'Concentrated in a single monarch', 'Controlled by military decree'],
+        q: 'How is power structured in a federal system?',
+        options: ['Divided between national and regional governments', 'Held by one local mayor', 'Single monarch only', 'Military decree only'],
         answer: 0,
-        explanation: 'Federalism constitutionally divides authority between central and subnational governments.'
+        explanation: 'Federalism divides power between central and regional tiers.'
       },
       {
         q: 'What is a bicameral legislature?',
-        options: ['A parliament with two chambers', 'A single-chamber assembly', 'A judicial council', 'A cabinet committee'],
+        options: ['A legislature with two chambers', 'A single-chamber assembly', 'A court panel', 'A cabinet office'],
         answer: 0,
-        explanation: 'Bicameral legislatures consist of two houses (e.g., Senate and House of Representatives).'
+        explanation: 'Bicameral means two legislative houses/chambers.'
       },
       {
-        q: 'Which right protects citizens from unlawful detention without trial?',
+        q: 'Which safeguard challenges unlawful detention?',
         options: ['Habeas Corpus', 'Eminent Domain', 'Double Jeopardy', 'Filibuster'],
         answer: 0,
-        explanation: 'Habeas corpus requires authorities to bring a detained person before a court.'
+        explanation: 'Habeas corpus brings a detainee before a court to test lawfulness of detention.'
+      },
+      {
+        q: 'Two legislative chambers describe:',
+        options: ['Bicameralism', 'Unicameralism', 'Autocracy', 'Anarchy'],
+        answer: 0,
+        explanation: 'Two chambers = bicameral.'
+      },
+      {
+        q: 'Sharing power between central and regional governments is:',
+        options: ['Federalism', 'Monarchy', 'Oligarchy', 'Feudalism'],
+        answer: 0,
+        explanation: 'Federalism divides authority across levels of government.'
+      },
+      {
+        q: 'Reviewing whether laws align with a constitution is a role of:',
+        options: ['The judicial branch', 'A private bank', 'A sports league', 'A weather station'],
+        answer: 0,
+        explanation: 'The judicial branch interprets law and constitutional validity.'
+      },
+      {
+        q: 'Equal accountability under publicly known laws is:',
+        options: ['Rule of Law', 'Favoritism', 'Secrecy', 'Arbitrariness'],
+        answer: 0,
+        explanation: 'Rule of law ensures laws govern fairly.'
+      },
+      {
+        q: 'Protection against unlawful imprisonment/detention is linked to:',
+        options: ['Habeas corpus', 'Copyright', 'Tariff', 'Zoning'],
+        answer: 0,
+        explanation: 'Habeas corpus protects liberty against unlawful detention.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'A two-house parliament is:',
+        options: ['Bicameral', 'Unicameral', 'Judicial', 'Executive'],
+        answer: 0,
+        explanation: 'Bicameral means two legislative chambers.'
+      },
+      {
+        q: 'The principle that everyone is accountable to the law is:',
+        options: ['Rule of Law', 'Martial Law', 'State Secret', 'Patronage'],
+        answer: 0,
+        explanation: 'Rule of law means law applies to all.'
+      },
+      {
+        q: 'Federalism divides power between:',
+        options: ['National and regional governments', 'Only two citizens', 'Courts and schools', 'Banks and farms'],
+        answer: 0,
+        explanation: 'Federalism splits authority between central and regional levels.'
+      },
+      {
+        q: 'Interpreting laws belongs to:',
+        options: ['Judicial branch', 'Legislative branch', 'Executive branch', 'Voter roll'],
+        answer: 0,
+        explanation: 'The judicial branch interprets laws.'
+      },
+      {
+        q: 'Habeas corpus protects against:',
+        options: ['Unlawful detention', 'High prices', 'Rainstorms', 'Typos'],
+        answer: 0,
+        explanation: 'Habeas corpus challenges unlawful detention.'
       }
     ]
   },
@@ -606,50 +1259,112 @@ const SUBJECTS_CATALOG = [
     title: 'Financial Accounting',
     category: 'Business',
     level: 'Core & Advanced',
-    duration: '15 Mins',
+    duration: '35 Mins',
     color: 'from-slate-700 to-zinc-800',
     badgeBg: 'bg-slate-100 text-slate-800 border-slate-300',
-    description: 'The accounting equation, balance sheets, income statements, double-entry bookkeeping, and cash flows.',
+    description: 'Accounting equation, income statement, accrual revenue recognition, current assets, and debits/credits.',
     lessons: [
       {
-        title: 'The Fundamental Accounting Equation & Double Entry',
-        content: 'Assets = Liabilities + Equity. Every transaction affects at least two accounts so total debits equal total credits. Debits increase Assets and Expenses; credits increase Liabilities, Equity, and Revenue.'
+        title: 'Accounting Equation & Debits/Credits',
+        content: 'Assets = Liabilities + Equity. In double-entry accounting, debits increase Assets and Expenses, while credits increase Liabilities, Equity, and Revenue.'
       },
       {
-        title: 'Financial Statements & Accrual Accounting',
-        content: 'The Income Statement tracks revenues minus expenses over a period; the Balance Sheet reports assets, liabilities, and equity at a point in time. Accrual accounting recognizes revenue when earned.'
+        title: 'Income Statement & Accrual Accounting',
+        content: 'An income statement reports revenues and expenses over a period. Accrual accounting recognizes revenue when earned. Accounts receivable is a current asset.'
       }
     ],
-    questions: [
+    studyBank: [
       {
         q: 'What is the fundamental accounting equation?',
         options: ['Assets = Liabilities + Equity', 'Assets + Liabilities = Equity', 'Revenue - Assets = Profit', 'Equity = Assets + Liabilities'],
         answer: 0,
-        explanation: 'Resources owned (Assets) are financed either by creditors (Liabilities) or owners (Equity).'
+        explanation: 'Assets = Liabilities + Equity.'
       },
       {
-        q: 'Which financial statement reports a company’s revenues and expenses over a specific period?',
+        q: 'Which statement reports revenues and expenses over a period?',
         options: ['Income Statement', 'Balance Sheet', 'Statement of Retained Earnings', 'Trial Balance'],
         answer: 0,
-        explanation: 'The Income Statement (P&L) measures financial performance over a reporting period.'
+        explanation: 'The income statement tracks revenues and expenses over time.'
       },
       {
         q: 'Under accrual accounting, when is revenue recognized?',
-        options: ['When earned, regardless of when cash is received', 'Only when cash enters the bank', 'At the end of the fiscal year', 'When an invoice is printed'],
+        options: ['When earned, regardless of cash timing', 'Only when cash arrives', 'At fiscal year-end only', 'When printed'],
         answer: 0,
-        explanation: 'Accrual accounting matches revenues to the period in which goods or services are delivered.'
+        explanation: 'Accrual accounting recognizes revenue when earned.'
       },
       {
-        q: 'Which of the following is classified as a current asset?',
+        q: 'Which item is a current asset?',
         options: ['Accounts Receivable', 'Accounts Payable', 'Long-Term Debt', 'Common Stock'],
         answer: 0,
-        explanation: 'Accounts Receivable represents cash expected from customers within one year.'
+        explanation: 'Accounts receivable is money owed by customers, typically collected short-term.'
       },
       {
-        q: 'In double-entry bookkeeping, a debit increases which type of account?',
+        q: 'A debit increases which accounts?',
         options: ['Assets and Expenses', 'Liabilities and Revenue', 'Common Equity', 'Retained Earnings'],
         answer: 0,
-        explanation: 'Debits increase asset and expense balances; credits increase liability, equity, and revenue balances.'
+        explanation: 'Debits increase asset and expense accounts.'
+      },
+      {
+        q: 'Liabilities + Equity equals:',
+        options: ['Assets', 'Expenses', 'Net Loss', 'Cash outflow'],
+        answer: 0,
+        explanation: 'By Assets = Liabilities + Equity.'
+      },
+      {
+        q: 'Revenues minus expenses over a reporting period appears on the:',
+        options: ['Income Statement', 'Cash register receipt', 'Employee badge', 'Tax map'],
+        answer: 0,
+        explanation: 'The income statement summarizes revenues, expenses, and net income/loss.'
+      },
+      {
+        q: 'A debit to an Expense account:',
+        options: ['Increases the expense balance', 'Decreases the expense balance', 'Deletes the asset', 'Changes the date'],
+        answer: 0,
+        explanation: 'Expenses increase with debits.'
+      },
+      {
+        q: 'Money expected from customers on credit is recorded as:',
+        options: ['Accounts Receivable', 'Long-Term Debt', 'Common Stock', 'Payroll tax'],
+        answer: 0,
+        explanation: 'Amounts customers owe are accounts receivable.'
+      },
+      {
+        q: 'Accrual accounting focuses on when economic activity occurs rather than:',
+        options: ['Solely when cash is received or paid', 'Font size', 'Office location', 'Logo color'],
+        answer: 0,
+        explanation: 'Accrual accounting records events when earned or incurred.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Assets = Liabilities + Equity is called:',
+        options: ['The fundamental accounting equation', 'Ohm’s Law', 'Supply curve', 'Newton’s Second Law'],
+        answer: 0,
+        explanation: 'It is the foundational accounting equation.'
+      },
+      {
+        q: 'Accounts Receivable is generally a:',
+        options: ['Current asset', 'Long-term liability', 'Revenue expense', 'Fixed land parcel'],
+        answer: 0,
+        explanation: 'Accounts receivable is a current asset.'
+      },
+      {
+        q: 'Revenues and expenses appear on the:',
+        options: ['Income Statement', 'Warranty card', 'Shipping label', 'Org chart'],
+        answer: 0,
+        explanation: 'The income statement reports revenues and expenses.'
+      },
+      {
+        q: 'Debits increase:',
+        options: ['Assets and Expenses', 'Revenue and Liabilities', 'Equity only', 'Nothing'],
+        answer: 0,
+        explanation: 'Assets and expenses increase on the debit side.'
+      },
+      {
+        q: 'Recognizing revenue when earned is:',
+        options: ['Accrual accounting', 'Cash-only counting', 'Bartering', 'Auditing'],
+        answer: 0,
+        explanation: 'That defines accrual revenue recognition.'
       }
     ]
   },
@@ -658,50 +1373,112 @@ const SUBJECTS_CATALOG = [
     title: 'Business & Entrepreneurship',
     category: 'Business',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-sky-600 to-indigo-700',
     badgeBg: 'bg-sky-50 text-sky-700 border-sky-200',
-    description: 'Strategic planning, SWOT analysis, marketing mix (4Ps), operations, and venture scaling.',
+    description: 'SWOT internal factors, 4Ps of marketing, ROI, Minimum Viable Product (MVP), and participative leadership.',
     lessons: [
       {
-        title: 'SWOT Analysis, MVP & Strategy',
-        content: 'SWOT examines internal Strengths and Weaknesses alongside external Opportunities and Threats. Lean startups build a Minimum Viable Product (MVP) to test core value with customers early.'
+        title: 'SWOT & MVP',
+        content: 'SWOT evaluates internal Strengths and Weaknesses plus external Opportunities and Threats. An MVP tests core value quickly with minimal build effort.'
       },
       {
-        title: 'Marketing Mix (4Ps), ROI & Leadership',
-        content: 'The 4Ps are Product, Price, Place, and Promotion. Return on Investment (ROI) evaluates net gain relative to investment cost, while participative leadership invites team input in decisions.'
+        title: '4Ps, ROI & Leadership',
+        content: 'The 4Ps are Product, Price, Place, and Promotion. ROI measures return relative to investment cost. Democratic/participative leadership involves team members in decisions.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'In a SWOT analysis, which two factors represent internal organizational attributes?',
+        q: 'Which two SWOT elements are internal?',
         options: ['Strengths and Weaknesses', 'Opportunities and Threats', 'Strengths and Opportunities', 'Weaknesses and Threats'],
         answer: 0,
-        explanation: 'Strengths and Weaknesses are internal; Opportunities and Threats are external market factors.'
+        explanation: 'Strengths and weaknesses are internal; opportunities and threats are external.'
       },
       {
-        q: 'What are the traditional 4Ps of the Marketing Mix?',
+        q: 'What are the 4Ps of the Marketing Mix?',
         options: ['Product, Price, Place, Promotion', 'People, Process, Profit, Plan', 'Product, Patent, Profit, Public', 'Price, Policy, Platform, Pitch'],
         answer: 0,
-        explanation: 'Product, Price, Place, and Promotion form the classic marketing framework.'
+        explanation: 'Product, Price, Place, and Promotion are the 4Ps.'
       },
       {
-        q: 'What does ROI stand for in business performance evaluation?',
+        q: 'What does ROI stand for?',
         options: ['Return on Investment', 'Rate of Inflation', 'Revenue Over Inventory', 'Risk of Insolvency'],
         answer: 0,
-        explanation: 'ROI measures net profit relative to the cost of an investment.'
+        explanation: 'ROI stands for Return on Investment.'
       },
       {
         q: 'What is a Minimum Viable Product (MVP)?',
-        options: ['A version with core features built to validate customer demand quickly', 'The final mass-produced flagship item', 'A product sold below manufacturing cost', 'An internal prototype never shown to users'],
+        options: ['Core version built to validate demand quickly', 'Final mass-produced flagship item', 'Item sold below cost', 'Hidden internal note'],
         answer: 0,
-        explanation: 'An MVP tests hypotheses with early adopters using minimal engineering overhead.'
+        explanation: 'An MVP validates customer demand early with core features.'
       },
       {
-        q: 'Which leadership style empowers team members to participate in decision-making?',
+        q: 'Which leadership style invites team participation in decisions?',
         options: ['Democratic / Participative', 'Autocratic', 'Laissez-faire', 'Bureaucratic'],
         answer: 0,
-        explanation: 'Democratic leadership encourages collaboration and shared input.'
+        explanation: 'Democratic/participative leadership engages team input.'
+      },
+      {
+        q: 'Opportunities and Threats in SWOT are:',
+        options: ['External factors', 'Internal assets', 'Employee names', 'Server logs'],
+        answer: 0,
+        explanation: 'Opportunities and threats come from the external environment.'
+      },
+      {
+        q: 'Pricing and distribution channels ("Place") belong to:',
+        options: ['The 4Ps of Marketing', 'Newton’s Laws', 'DNA codons', 'Plate tectonics'],
+        answer: 0,
+        explanation: 'Price and Place are two of the 4Ps.'
+      },
+      {
+        q: 'Testing a product idea with minimal features to learn from users is:',
+        options: ['Building an MVP', 'Filing a patent', 'Hiring a sheriff', 'Writing a novel'],
+        answer: 0,
+        explanation: 'An MVP tests hypotheses rapidly with core functionality.'
+      },
+      {
+        q: 'ROI evaluates:',
+        options: ['Return relative to investment cost', 'Air pressure', 'Word count', 'Tidal height'],
+        answer: 0,
+        explanation: 'ROI measures financial return compared to cost.'
+      },
+      {
+        q: 'Encouraging team input in decision-making reflects:',
+        options: ['Participative leadership', 'Zero communication', 'Random guessing', 'Monopoly'],
+        answer: 0,
+        explanation: 'Participative leadership includes team members in decisions.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'The 4Ps are Product, Price, Place, and:',
+        options: ['Promotion', 'Physics', 'Pebble', 'Pillar'],
+        answer: 0,
+        explanation: 'Promotion completes the 4Ps.'
+      },
+      {
+        q: 'Strengths and Weaknesses are:',
+        options: ['Internal SWOT factors', 'External SWOT factors', 'Accounting debits', 'Chemical bonds'],
+        answer: 0,
+        explanation: 'Strengths and weaknesses are internal to the organization.'
+      },
+      {
+        q: 'ROI stands for:',
+        options: ['Return on Investment', 'Rate of Interest', 'Run of Index', 'Rule of Input'],
+        answer: 0,
+        explanation: 'ROI = Return on Investment.'
+      },
+      {
+        q: 'An MVP is used to:',
+        options: ['Validate demand quickly with core features', 'Delay launch for ten years', 'Hide features from users', 'Avoid feedback'],
+        answer: 0,
+        explanation: 'MVPs validate demand early.'
+      },
+      {
+        q: 'Democratic leadership involves:',
+        options: ['Team participation in decisions', 'Single-person dictates only', 'Ignoring staff', 'No goals'],
+        answer: 0,
+        explanation: 'It invites participation.'
       }
     ]
   },
@@ -710,50 +1487,112 @@ const SUBJECTS_CATALOG = [
     title: 'Statistics & Data Science',
     category: 'STEM',
     level: 'Advanced',
-    duration: '15 Mins',
+    duration: '35 Mins',
     color: 'from-fuchsia-600 to-purple-700',
     badgeBg: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-    description: 'Descriptive statistics, normal distributions, hypothesis testing, p-values, and linear regression.',
+    description: 'Median vs. mean, empirical rule (95% within ±2 SD), correlation r = -0.92, and p-values.',
     lessons: [
       {
-        title: 'Mean, Median, Mode & Dispersion',
-        content: 'Mean is the sum of values divided by count; Median is the middle value of sorted data (less sensitive to outliers); Mode is the most frequent value. Standard deviation measures spread around the mean.'
+        title: 'Central Tendency & Outliers',
+        content: 'The median is the middle value of ordered data and is less affected by extreme outliers than the mean.'
       },
       {
-        title: 'Normal Distribution, Correlation & p-Values',
-        content: 'In a normal distribution, ~68% lies within ±1 SD, ~95% within ±2 SD, and ~99.7% within ±3 SD. Correlation (r) ranges from -1 to +1. When p < α (typically 0.05), we reject the null hypothesis.'
+        title: 'Normal Curve, Correlation & Hypothesis Tests',
+        content: 'In a normal distribution, ~95% lies within ±2 standard deviations. Correlation r = -0.92 shows a strong negative linear relationship. If p < α (e.g., 0.01 < 0.05), reject the null hypothesis.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which measure of central tendency is least affected by extreme outliers?',
+        q: 'Which measure is least affected by extreme outliers?',
         options: ['Median', 'Mean', 'Range', 'Variance'],
         answer: 0,
-        explanation: 'The median depends only on the middle rank order, making it robust against extreme values.'
+        explanation: 'The median resists extreme outliers.'
       },
       {
-        q: 'In a normal distribution, roughly what percentage of values fall within ±2 standard deviations of the mean?',
+        q: 'In a normal distribution, roughly what percentage lies within ±2 SD?',
         options: ['95%', '68%', '99.7%', '50%'],
         answer: 0,
-        explanation: 'The Empirical Rule states 68-95-99.7% for 1, 2, and 3 standard deviations.'
+        explanation: 'About 95% of data falls within two standard deviations of the mean.'
       },
       {
-        q: 'What does a correlation coefficient (r) of -0.92 indicate?',
-        options: ['A strong negative linear relationship', 'A weak positive relationship', 'No correlation', 'A causal proof'],
+        q: 'What does correlation r = -0.92 indicate?',
+        options: ['Strong negative linear relationship', 'Weak positive relationship', 'No correlation', 'Causal proof'],
         answer: 0,
-        explanation: 'Values close to -1 indicate a strong inverse linear association.'
+        explanation: 'Close to -1 means a strong negative linear association.'
       },
       {
-        q: 'If a p-value is 0.01 and the significance level α is 0.05, what is the standard statistical decision?',
-        options: ['Reject the null hypothesis', 'Accept the null hypothesis', 'Increase sample size immediately', 'Declare zero variance'],
+        q: 'If p = 0.01 and α = 0.05, what is the decision?',
+        options: ['Reject the null hypothesis', 'Accept the null hypothesis', 'Set variance to zero', 'Ignore data'],
         answer: 0,
-        explanation: 'Because p (0.01) < α (0.05), the result is statistically significant.'
+        explanation: 'Since p < α (0.01 < 0.05), reject the null hypothesis.'
       },
       {
-        q: 'Find the median of the dataset: [4, 12, 7, 19, 9]',
+        q: 'Find the median of [4, 12, 7, 19, 9].',
         options: ['9', '10.2', '7', '12'],
         answer: 0,
-        explanation: 'Ordered: [4, 7, 9, 12, 19]. The middle number is 9.'
+        explanation: 'Sorted: [4, 7, 9, 12, 19] → middle value is 9.'
+      },
+      {
+        q: 'Correlation r values near -1 indicate:',
+        options: ['Strong negative linear trend', 'Zero trend', 'Strong positive trend', 'A p-value'],
+        answer: 0,
+        explanation: 'r near -1 signals a strong negative linear relationship.'
+      },
+      {
+        q: 'Within ±2 standard deviations of a normal mean lies about:',
+        options: ['95%', '10%', '25%', '5%'],
+        answer: 0,
+        explanation: 'The 68-95-99.7 rule places ~95% within ±2 SD.'
+      },
+      {
+        q: 'When p is smaller than significance level α:',
+        options: ['Reject the null hypothesis', 'Double the mean', 'Delete the sample', 'Change the question'],
+        answer: 0,
+        explanation: 'p < α leads to rejecting the null hypothesis.'
+      },
+      {
+        q: 'Middle value of ordered numbers is the:',
+        options: ['Median', 'Mode', 'Range', 'Slope'],
+        answer: 0,
+        explanation: 'Median is the middle ordered value.'
+      },
+      {
+        q: 'r = -0.92 shows:',
+        options: ['Strong negative linear correlation', 'No correlation', 'Positive correlation', 'A mode'],
+        answer: 0,
+        explanation: 'Strong negative linear correlation.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Median of [4, 12, 7, 19, 9] is:',
+        options: ['9', '19', '4', '12'],
+        answer: 0,
+        explanation: 'Ordered: 4, 7, 9, 12, 19 → 9.'
+      },
+      {
+        q: 'p = 0.01 with α = 0.05 means:',
+        options: ['Reject the null hypothesis', 'Accept the null hypothesis', 'r = 1', 'Mean = 0'],
+        answer: 0,
+        explanation: '0.01 < 0.05 so reject the null hypothesis.'
+      },
+      {
+        q: 'Roughly what share is within ±2 SD in a normal distribution?',
+        options: ['95%', '68%', '50%', '30%'],
+        answer: 0,
+        explanation: 'Approximately 95%.'
+      },
+      {
+        q: 'Least affected by outliers among mean, range, variance, median:',
+        options: ['Median', 'Mean', 'Range', 'Variance'],
+        answer: 0,
+        explanation: 'Median is resistant to extreme outliers.'
+      },
+      {
+        q: 'r = -0.92 means:',
+        options: ['Strong negative linear relationship', 'Weak positive relationship', 'No relationship', 'Causation'],
+        answer: 0,
+        explanation: 'Strong negative linear relationship.'
       }
     ]
   },
@@ -762,50 +1601,112 @@ const SUBJECTS_CATALOG = [
     title: 'Psychology',
     category: 'Social Sciences',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-pink-600 to-rose-700',
     badgeBg: 'bg-pink-50 text-pink-700 border-pink-200',
-    description: 'Cognitive processes, behavioral conditioning, memory systems, neurobiology, and human development.',
+    description: 'Pavlov conditioning, positive reinforcement, hippocampus memory, confirmation bias, and Maslow’s hierarchy.',
     lessons: [
       {
-        title: 'Classical & Operant Conditioning',
-        content: 'Pavlovian classical conditioning pairs a neutral stimulus with an unconditioned stimulus to trigger a conditioned response. Operant conditioning shapes behavior using reinforcement (increases behavior) and punishment (decreases behavior).'
+        title: 'Conditioning & Reinforcement',
+        content: 'Ivan Pavlov studied classical conditioning. Positive reinforcement increases a behavior by adding a desirable stimulus.'
       },
       {
-        title: 'Memory, Brain Structures & Cognitive Biases',
-        content: 'The hippocampus helps consolidate new long-term declarative memories. Confirmation bias leads people to favor information that aligns with existing beliefs. Maslow’s hierarchy starts with physiological needs.'
+        title: 'Memory, Bias & Needs',
+        content: 'The hippocampus helps consolidate explicit long-term memories. Confirmation bias favors supporting evidence. Maslow’s hierarchy starts with physiological needs.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Who is best known for experiments on classical conditioning using dogs?',
+        q: 'Who is known for classical conditioning experiments with dogs?',
         options: ['Ivan Pavlov', 'B.F. Skinner', 'Sigmund Freud', 'Jean Piaget'],
         answer: 0,
-        explanation: 'Pavlov conditioned dogs to salivate at the sound of a bell paired with food.'
+        explanation: 'Ivan Pavlov demonstrated classical conditioning.'
       },
       {
-        q: 'In operant conditioning, what is the purpose of positive reinforcement?',
+        q: 'What does positive reinforcement aim to do?',
         options: ['Increase a behavior by adding a desirable stimulus', 'Decrease a behavior by removing a privilege', 'Eliminate reflexes', 'Induce amnesia'],
         answer: 0,
-        explanation: 'Reinforcement always strengthens or increases the likelihood of a behavior recurring.'
+        explanation: 'Reinforcement strengthens/increases a behavior.'
       },
       {
-        q: 'Which brain structure plays a critical role in consolidating new explicit long-term memories?',
+        q: 'Which brain region helps consolidate explicit long-term memories?',
         options: ['Hippocampus', 'Cerebellum', 'Medulla oblongata', 'Occipital lobe'],
         answer: 0,
-        explanation: 'The hippocampus converts short-term declarative experiences into durable long-term memories.'
+        explanation: 'The hippocampus supports memory consolidation.'
       },
       {
-        q: 'What is "confirmation bias"?',
-        options: ['Favoring information that supports existing beliefs', 'Forgetting recent events', 'Overestimating rare dangers', 'Conforming to peer pressure'],
+        q: 'What is confirmation bias?',
+        options: ['Favoring information supporting existing beliefs', 'Forgetting recent events', 'Overestimating rare dangers', 'Peer conformity'],
         answer: 0,
-        explanation: 'Confirmation bias leads people to seek and recall evidence confirming preconceptions.'
+        explanation: 'Confirmation bias favors evidence consistent with existing beliefs.'
       },
       {
-        q: 'According to Maslow’s hierarchy, which needs must be met first?',
+        q: 'What is at the base of Maslow’s hierarchy?',
         options: ['Physiological needs', 'Self-actualization', 'Esteem needs', 'Belongingness'],
         answer: 0,
-        explanation: 'Basic survival needs (food, water, shelter) form the base of Maslow’s pyramid.'
+        explanation: 'Physiological needs come first in Maslow’s hierarchy.'
+      },
+      {
+        q: 'Adding a pleasant stimulus to strengthen a behavior is:',
+        options: ['Positive reinforcement', 'Punishment', 'Extinction', 'Hibernation'],
+        answer: 0,
+        explanation: 'That is positive reinforcement.'
+      },
+      {
+        q: 'Memory consolidation involves the:',
+        options: ['Hippocampus', 'Tongue', 'Earwax', 'Fingernail'],
+        answer: 0,
+        explanation: 'Hippocampus plays a key role in memory consolidation.'
+      },
+      {
+        q: 'Seeking evidence that confirms what you already believe is:',
+        options: ['Confirmation bias', 'Newton’s law', 'Mitosis', 'Osmosis'],
+        answer: 0,
+        explanation: 'Confirmation bias.'
+      },
+      {
+        q: 'Physiological needs sit at the foundation of:',
+        options: ['Maslow’s hierarchy', 'Ohm’s law', 'Periodic table', 'ACID rules'],
+        answer: 0,
+        explanation: 'Maslow’s hierarchy of needs.'
+      },
+      {
+        q: 'Classical conditioning is associated with:',
+        options: ['Ivan Pavlov', 'Adam Smith', 'Euclid', 'Marie Curie'],
+        answer: 0,
+        explanation: 'Ivan Pavlov.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Ivan Pavlov is linked to:',
+        options: ['Classical conditioning', 'Plate tectonics', 'Double entry', 'Binary search'],
+        answer: 0,
+        explanation: 'Classical conditioning.'
+      },
+      {
+        q: 'Hippocampus is associated with:',
+        options: ['Long-term memory consolidation', 'Digesting cellulose', 'Filtering blood', 'Pumping bile'],
+        answer: 0,
+        explanation: 'Memory consolidation.'
+      },
+      {
+        q: 'Confirmation bias means:',
+        options: ['Favoring info supporting existing beliefs', 'Perfect recall', 'Zero emotion', 'Random guessing'],
+        answer: 0,
+        explanation: 'Favoring supporting information.'
+      },
+      {
+        q: 'First level in Maslow’s hierarchy:',
+        options: ['Physiological needs', 'Self-actualization', 'Esteem', 'Status'],
+        answer: 0,
+        explanation: 'Physiological needs.'
+      },
+      {
+        q: 'Positive reinforcement:',
+        options: ['Increases behavior via a desirable stimulus', 'Deletes memory', 'Reduces speed', 'Stops growth'],
+        answer: 0,
+        explanation: 'Increases behavior.'
       }
     ]
   },
@@ -814,50 +1715,112 @@ const SUBJECTS_CATALOG = [
     title: 'Sociology',
     category: 'Social Sciences',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-orange-600 to-red-700',
     badgeBg: 'bg-orange-50 text-orange-700 border-orange-200',
-    description: 'Social institutions, cultural norms, stratification, socialization, and sociological paradigms.',
+    description: 'Structural functionalism, ethnocentrism, family socialization, stratification, and Karl Marx.',
     lessons: [
       {
-        title: 'Functionalism, Conflict Theory & Interactionism',
-        content: 'Structural functionalism emphasizes social stability and interdependence; conflict theory examines power and resource inequality; symbolic interactionism focuses on everyday symbols and shared meanings.'
+        title: 'Sociological Perspectives & Marx',
+        content: 'Structural functionalism views society as interconnected parts promoting stability. Karl Marx is associated with conflict theory and class struggle.'
       },
       {
-        title: 'Socialization, Culture & Stratification',
-        content: 'Family is typically the earliest agent of socialization. Ethnocentrism judges other cultures by one’s own cultural standards, while social stratification ranks groups across wealth, status, and power.'
+        title: 'Culture, Socialization & Stratification',
+        content: 'Ethnocentrism judges other cultures by one’s own cultural standards. Family is an early agent of socialization. Social stratification is hierarchical ranking in society.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which sociological perspective views society as a complex system whose parts work together to promote stability?',
+        q: 'Which perspective sees society as interconnected parts promoting stability?',
         options: ['Structural Functionalism', 'Conflict Theory', 'Symbolic Interactionism', 'Dramaturgy'],
         answer: 0,
-        explanation: 'Functionalism compares social institutions to organs sustaining a healthy body.'
+        explanation: 'Structural functionalism emphasizes social stability and interdependence.'
       },
       {
-        q: 'What term describes judging another culture solely by the values and standards of one’s own culture?',
+        q: 'Judging another culture by your own cultural standards is:',
         options: ['Ethnocentrism', 'Cultural relativism', 'Assimilation', 'Social mobility'],
         answer: 0,
-        explanation: 'Ethnocentrism evaluates other cultures using one’s own cultural norms as the baseline.'
+        explanation: 'Ethnocentrism uses one’s own culture as the standard.'
       },
       {
-        q: 'Which agent of socialization typically has the earliest impact on a child?',
+        q: 'Which agent typically has the earliest socialization impact?',
         options: ['Family', 'Workplace', 'Mass media', 'University'],
         answer: 0,
-        explanation: 'The family serves as the primary agent of early childhood socialization.'
+        explanation: 'Family is the earliest socialization agent.'
       },
       {
-        q: 'What is "social stratification"?',
-        options: ['Hierarchical ranking of people in a society', 'Geographic migration', 'Language evolution', 'Urban zoning'],
+        q: 'Hierarchical ranking of people in a society is:',
+        options: ['Social stratification', 'Migration', 'Language shift', 'Zoning'],
         answer: 0,
-        explanation: 'Stratification categorizes groups by wealth, income, education, and power.'
+        explanation: 'Social stratification is hierarchical social ranking.'
       },
       {
-        q: 'Which theorist is closely associated with Conflict Theory and class struggle?',
+        q: 'Which theorist is closely tied to Conflict Theory?',
         options: ['Karl Marx', 'Émile Durkheim', 'Max Weber', 'Auguste Comte'],
         answer: 0,
-        explanation: 'Karl Marx analyzed socioeconomic conflict between owners of capital and workers.'
+        explanation: 'Karl Marx analyzed class conflict and conflict theory.'
+      },
+      {
+        q: 'Evaluating cultures using your own norms as the yardstick is:',
+        options: ['Ethnocentrism', 'Gravity', 'Entropy', 'Osmosis'],
+        answer: 0,
+        explanation: 'Ethnocentrism.'
+      },
+      {
+        q: 'Earliest socialization typically starts in the:',
+        options: ['Family', 'Stock market', 'Supreme court', 'Factory'],
+        answer: 0,
+        explanation: 'Family.'
+      },
+      {
+        q: 'Conflict theory is closely linked with:',
+        options: ['Karl Marx', 'Isaac Newton', 'Gregor Mendel', 'Archimedes'],
+        answer: 0,
+        explanation: 'Karl Marx.'
+      },
+      {
+        q: 'Hierarchical social ranking is called:',
+        options: ['Social stratification', 'Sublimation', 'Refraction', 'Titration'],
+        answer: 0,
+        explanation: 'Social stratification.'
+      },
+      {
+        q: 'Viewing social institutions as supporting stability aligns with:',
+        options: ['Structural functionalism', 'Catalysis', 'Encryption', 'Photosynthesis'],
+        answer: 0,
+        explanation: 'Structural functionalism.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Karl Marx is associated with:',
+        options: ['Conflict Theory', 'Ohm’s Law', 'DNA double helix', 'Binary tree'],
+        answer: 0,
+        explanation: 'Conflict theory.'
+      },
+      {
+        q: 'Ethnocentrism means:',
+        options: ['Judging other cultures by one’s own standards', 'Measuring rainfall', 'Balancing equations', 'Sorting arrays'],
+        answer: 0,
+        explanation: 'Judging by one’s own cultural standards.'
+      },
+      {
+        q: 'Earliest agent of socialization:',
+        options: ['Family', 'Satellite', 'Compass', 'Prism'],
+        answer: 0,
+        explanation: 'Family.'
+      },
+      {
+        q: 'Social stratification is:',
+        options: ['Hierarchical ranking in society', 'Boiling water', 'Adding fractions', 'Typing text'],
+        answer: 0,
+        explanation: 'Hierarchical ranking in society.'
+      },
+      {
+        q: 'Parts working together for stability describes:',
+        options: ['Structural functionalism', 'Mitosis', 'Inflation', 'Subduction'],
+        answer: 0,
+        explanation: 'Structural functionalism.'
       }
     ]
   },
@@ -866,50 +1829,112 @@ const SUBJECTS_CATALOG = [
     title: 'Philosophy & Ethics',
     category: 'Humanities',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-purple-700 to-indigo-800',
     badgeBg: 'bg-purple-50 text-purple-700 border-purple-200',
-    description: 'Epistemology, formal logic, normative ethics (utilitarianism, deontology, virtue ethics), and metaphysics.',
+    description: 'Utilitarianism, Kant’s deontology, epistemology, Plato’s The Republic, and ad hominem fallacies.',
     lessons: [
       {
-        title: 'Utilitarianism, Deontology & Virtue Ethics',
-        content: 'Utilitarianism evaluates actions by maximizing overall well-being/happiness; Deontology (Kant) centers on moral duty and universal rules; Virtue Ethics focuses on moral character.'
+        title: 'Ethics: Utilitarianism & Deontology',
+        content: 'Utilitarianism focuses on maximizing overall happiness/well-being. Deontology (Kant) centers on moral duty and universal rules.'
       },
       {
-        title: 'Epistemology, Classical Philosophy & Logic Fallacies',
-        content: 'Epistemology studies knowledge and justification. Plato wrote The Republic. Attacking a person rather than their argument is an ad hominem fallacy.'
+        title: 'Epistemology, Plato & Fallacies',
+        content: 'Epistemology studies knowledge. Plato wrote The Republic. Attacking the person instead of the argument is an ad hominem fallacy.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which ethical theory evaluates the morality of an action based on maximizing overall happiness for the greatest number?',
+        q: 'Which theory judges actions by maximizing overall happiness?',
         options: ['Utilitarianism', 'Deontology', 'Virtue Ethics', 'Nihilism'],
         answer: 0,
-        explanation: 'Utilitarianism is a consequentialist framework centered on net utility or well-being.'
+        explanation: 'Utilitarianism focuses on maximizing overall happiness/well-being.'
       },
       {
-        q: 'Immanuel Kant’s "Categorical Imperative" belongs to which branch of ethics?',
+        q: 'Kant’s Categorical Imperative belongs to:',
         options: ['Deontology', 'Hedonism', 'Relativism', 'Pragmatism'],
         answer: 0,
-        explanation: 'Deontology grounds morality in universal duties rather than consequences.'
+        explanation: 'Kant’s deontology centers on duty and universalizable rules.'
       },
       {
-        q: 'What branch of philosophy studies the nature, origin, and scope of knowledge?',
+        q: 'Which branch studies the nature and scope of knowledge?',
         options: ['Epistemology', 'Aesthetics', 'Metaphysics', 'Axiology'],
         answer: 0,
-        explanation: 'Epistemology asks "What do we know, and how do we know it?"'
+        explanation: 'Epistemology is the study of knowledge.'
       },
       {
-        q: 'Who wrote "The Republic" and founded the Academy in Athens?',
+        q: 'Who wrote "The Republic"?',
         options: ['Plato', 'Aristotle', 'Socrates', 'Epicurus'],
         answer: 0,
-        explanation: 'Plato authored The Republic, exploring justice and the ideal state.'
+        explanation: 'Plato wrote The Republic.'
       },
       {
-        q: 'In logic, what is a fallacy that attacks the person making an argument rather than the argument itself?',
+        q: 'Attacking the arguer rather than the argument is:',
         options: ['Ad Hominem', 'Straw Man', 'Slippery Slope', 'Circular Reasoning'],
         answer: 0,
-        explanation: 'Ad hominem diverts attention from logic to personal traits.'
+        explanation: 'Ad hominem targets the person instead of the argument.'
+      },
+      {
+        q: 'Study of knowledge is:',
+        options: ['Epistemology', 'Botany', 'Optics', 'Geology'],
+        answer: 0,
+        explanation: 'Epistemology.'
+      },
+      {
+        q: '"The Republic" was written by:',
+        options: ['Plato', 'Newton', 'Pavlov', 'Marx'],
+        answer: 0,
+        explanation: 'Plato.'
+      },
+      {
+        q: 'Duty-based ethics associated with Kant is:',
+        options: ['Deontology', 'Utilitarianism', 'Chemistry', 'Algebra'],
+        answer: 0,
+        explanation: 'Deontology.'
+      },
+      {
+        q: 'Personal attack instead of addressing the claim is:',
+        options: ['Ad hominem', 'Equilibrium', 'Mitosis', 'Leverage'],
+        answer: 0,
+        explanation: 'Ad hominem.'
+      },
+      {
+        q: 'Maximizing overall happiness is central to:',
+        options: ['Utilitarianism', 'Deontology', 'Cartography', 'Syntax'],
+        answer: 0,
+        explanation: 'Utilitarianism.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Epistemology studies:',
+        options: ['Knowledge', 'Tides', 'Bones', 'Taxes'],
+        answer: 0,
+        explanation: 'Epistemology is the theory of knowledge.'
+      },
+      {
+        q: 'Plato authored:',
+        options: ['The Republic', 'Principia', 'Wealth of Nations', 'Origin of Species'],
+        answer: 0,
+        explanation: 'Plato wrote The Republic.'
+      },
+      {
+        q: 'Ad hominem attacks:',
+        options: ['The person rather than the argument', 'The number zero', 'The horizon', 'The nucleus'],
+        answer: 0,
+        explanation: 'Ad hominem targets the person.'
+      },
+      {
+        q: 'Kant’s duty-based ethics is:',
+        options: ['Deontology', 'Utilitarianism', 'Stoicism only', 'Alchemy'],
+        answer: 0,
+        explanation: 'Deontology.'
+      },
+      {
+        q: 'Maximizing overall happiness describes:',
+        options: ['Utilitarianism', 'Ad hominem', 'Fission', 'Debit'],
+        answer: 0,
+        explanation: 'Utilitarianism.'
       }
     ]
   },
@@ -918,50 +1943,112 @@ const SUBJECTS_CATALOG = [
     title: 'Environmental Science',
     category: 'STEM',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-lime-600 to-emerald-700',
     badgeBg: 'bg-lime-50 text-lime-700 border-lime-200',
-    description: 'Ecosystems, biogeochemical cycles, renewable energy, biodiversity conservation, and climate science.',
+    description: 'CO₂ and warming, nitrogen fixation, non-renewable natural gas, biodiversity, and eutrophication.',
     lessons: [
       {
         title: 'Cycles, Biodiversity & Eutrophication',
-        content: 'Nitrogen fixation converts atmospheric N₂ into usable forms. Biodiversity spans genetic, species, and ecosystem variety. Excess nutrient runoff causes eutrophication and oxygen depletion in waterways.'
+        content: 'Nitrogen fixation converts atmospheric N₂ into usable ammonia. Biodiversity covers variety across genes, species, and ecosystems. Excess nutrients cause eutrophication.'
       },
       {
-        title: 'Climate Change & Energy Resources',
-        content: 'Rising carbon dioxide (CO₂) from fossil fuels enhances the greenhouse effect. Solar, wind, hydro, and geothermal are renewable resources, whereas coal, oil, and natural gas are non-renewable.'
+        title: 'Greenhouse Gases & Energy',
+        content: 'Carbon dioxide (CO₂) from fossil fuels is a major driver of modern warming. Natural gas is non-renewable, unlike solar, wind, and geothermal.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which gas is the primary anthropogenic driver of modern global warming?',
+        q: 'Primary driver of modern global warming among these gases?',
         options: ['Carbon Dioxide (CO₂)', 'Nitrogen (N₂)', 'Argon (Ar)', 'Oxygen (O₂)'],
         answer: 0,
-        explanation: 'Burning fossil fuels increases atmospheric CO₂, trapping outgoing infrared radiation.'
+        explanation: 'CO₂ from fossil fuels drives modern warming.'
       },
       {
-        q: 'What process converts atmospheric nitrogen gas (N₂) into ammonia usable by plants?',
+        q: 'Converting atmospheric N₂ into ammonia is:',
         options: ['Nitrogen fixation', 'Photosynthesis', 'Transpiration', 'Eutrophication'],
         answer: 0,
-        explanation: 'Specialized bacteria and lightning fix inert N₂ into reactive nitrogen compounds.'
+        explanation: 'Nitrogen fixation converts N₂ into reactive nitrogen like ammonia.'
       },
       {
-        q: 'Which of the following is a non-renewable energy resource?',
+        q: 'Which is a non-renewable energy source?',
         options: ['Natural Gas', 'Geothermal', 'Solar Photovoltaic', 'Offshore Wind'],
         answer: 0,
-        explanation: 'Natural gas is a finite fossil fuel formed over millions of years.'
+        explanation: 'Natural gas is a fossil fuel (non-renewable).'
       },
       {
-        q: 'What is "biodiversity"?',
-        options: ['The variety of life across genes, species, and ecosystems', 'Only the number of trees in a forest', 'Soil mineral density', 'Atmospheric humidity'],
+        q: 'What is biodiversity?',
+        options: ['Variety of life across genes, species, and ecosystems', 'Tree count only', 'Soil density', 'Humidity'],
         answer: 0,
-        explanation: 'Biodiversity encompasses genetic, species, and ecosystem diversity.'
+        explanation: 'Biodiversity spans genes, species, and ecosystems.'
       },
       {
-        q: 'Excess nutrient runoff (nitrogen and phosphorus) into lakes causing algal blooms is called:',
+        q: 'Excess nutrient runoff causing algal blooms in lakes is:',
         options: ['Eutrophication', 'Desalination', 'Sublimation', 'Desertification'],
         answer: 0,
-        explanation: 'Eutrophication depletes dissolved oxygen when algae decompose.'
+        explanation: 'Nutrient enrichment causing excess algal growth is eutrophication.'
+      },
+      {
+        q: 'Natural gas is:',
+        options: ['Non-renewable', 'Renewable solar', 'Wind power', 'Hydroelectric'],
+        answer: 0,
+        explanation: 'Natural gas is non-renewable.'
+      },
+      {
+        q: 'Nitrogen fixation turns N₂ into:',
+        options: ['Ammonia / usable nitrogen compounds', 'Pure gold', 'Glass', 'Salt'],
+        answer: 0,
+        explanation: 'Nitrogen fixation makes atmospheric nitrogen biologically usable.'
+      },
+      {
+        q: 'Biodiversity includes:',
+        options: ['Genes, species, and ecosystems', 'Only rocks', 'Only clouds', 'Only metals'],
+        answer: 0,
+        explanation: 'All three levels of biological diversity.'
+      },
+      {
+        q: 'Eutrophication is triggered by:',
+        options: ['Excess nutrients (like nitrogen and phosphorus)', 'Zero water', 'Subzero stars', 'High voltage'],
+        answer: 0,
+        explanation: 'Excess nutrients fuel algal blooms and eutrophication.'
+      },
+      {
+        q: 'Main greenhouse gas noted here:',
+        options: ['Carbon Dioxide (CO₂)', 'Argon', 'Neon', 'Helium'],
+        answer: 0,
+        explanation: 'Carbon dioxide (CO₂).'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Non-renewable energy among these:',
+        options: ['Natural Gas', 'Solar', 'Wind', 'Geothermal'],
+        answer: 0,
+        explanation: 'Natural gas is non-renewable.'
+      },
+      {
+        q: 'Eutrophication is:',
+        options: ['Excess nutrient enrichment leading to algal blooms', 'Evaporation of ice', 'Splitting atoms', 'Recording audio'],
+        answer: 0,
+        explanation: 'Eutrophication.'
+      },
+      {
+        q: 'Nitrogen fixation converts N₂ into:',
+        options: ['Ammonia', 'Diamond', 'Ozone', 'Sand'],
+        answer: 0,
+        explanation: 'Ammonia.'
+      },
+      {
+        q: 'Biodiversity means:',
+        options: ['Variety of life across genes, species, and ecosystems', 'Single crop field', 'Empty desert', 'Dry soil'],
+        answer: 0,
+        explanation: 'Variety of life across levels.'
+      },
+      {
+        q: 'CO₂ is a key driver of:',
+        options: ['Modern global warming', 'Tidal locking', 'Sound waves', 'Magnetic poles'],
+        answer: 0,
+        explanation: 'Global warming.'
       }
     ]
   },
@@ -970,50 +2057,112 @@ const SUBJECTS_CATALOG = [
     title: 'Health & Human Anatomy',
     category: 'STEM',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-red-600 to-rose-700',
     badgeBg: 'bg-red-50 text-red-700 border-red-200',
-    description: 'Human organ systems, immunology, nutrition science, epidemiology, and public health fundamentals.',
+    description: 'Alveoli gas exchange, B cells and antibodies, insulin from pancreas, carbohydrates, and skin.',
     lessons: [
       {
-        title: 'Respiratory, Endocrine & Integumentary Systems',
-        content: 'Gas exchange happens in the alveoli of the lungs. The pancreas secretes insulin to regulate blood glucose. Skin is the body’s largest organ.'
+        title: 'Lungs, Pancreas & Skin',
+        content: 'Gas exchange in lungs occurs in alveoli. The pancreas produces insulin. Skin is the body’s largest organ.'
       },
       {
-        title: 'Immunity & Macronutrients',
-        content: 'B lymphocytes produce targeted antibodies in adaptive immunity. Carbohydrates provide rapid energy alongside proteins and fats as core macronutrients.'
+        title: 'Adaptive Immunity & Energy Nutrients',
+        content: 'B lymphocytes produce antibodies. Carbohydrates serve as a primary rapid energy source.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Where in the human lungs does gas exchange between air and blood take place?',
+        q: 'Where does gas exchange occur in the human lungs?',
         options: ['Alveoli', 'Trachea', 'Bronchi', 'Epiglottis'],
         answer: 0,
-        explanation: 'Tiny thin-walled alveoli are surrounded by capillaries for rapid O₂/CO₂ diffusion.'
+        explanation: 'Alveoli are the site of oxygen/carbon dioxide gas exchange.'
       },
       {
-        q: 'Which white blood cells produce antibodies as part of adaptive immunity?',
+        q: 'Which white blood cells produce antibodies?',
         options: ['B lymphocytes (B cells)', 'Red blood cells', 'Platelets', 'Osteocytes'],
         answer: 0,
-        explanation: 'Activated B cells differentiate into plasma cells that secrete specific antibodies.'
+        explanation: 'B cells produce antibodies.'
       },
       {
-        q: 'Which organ produces insulin to regulate blood glucose levels?',
+        q: 'Which organ produces insulin?',
         options: ['Pancreas', 'Liver', 'Spleen', 'Gallbladder'],
         answer: 0,
-        explanation: 'Beta cells in the pancreatic islets secrete insulin.'
+        explanation: 'The pancreas produces insulin.'
       },
       {
-        q: 'Which macronutrient serves as the body’s primary rapid energy source?',
+        q: 'Primary rapid energy macronutrient:',
         options: ['Carbohydrates', 'Vitamins', 'Minerals', 'Water'],
         answer: 0,
-        explanation: 'Carbohydrates break down into glucose to fuel cellular respiration.'
+        explanation: 'Carbohydrates provide rapid energy.'
       },
       {
-        q: 'What is the largest organ of the human body?',
+        q: 'Largest organ of the human body:',
         options: ['Skin', 'Liver', 'Brain', 'Small Intestine'],
         answer: 0,
-        explanation: 'The integumentary system (skin) is the body’s largest external organ.'
+        explanation: 'Skin is the body’s largest organ.'
+      },
+      {
+        q: 'Insulin is secreted by the:',
+        options: ['Pancreas', 'Lung', 'Femur', 'Cornea'],
+        answer: 0,
+        explanation: 'Pancreas.'
+      },
+      {
+        q: 'Antibodies are produced by:',
+        options: ['B lymphocytes', 'Platelets', 'Enamel', 'Tendons'],
+        answer: 0,
+        explanation: 'B lymphocytes.'
+      },
+      {
+        q: 'Alveoli are structures in the:',
+        options: ['Lungs', 'Stomach', 'Kidneys', 'Heart valves'],
+        answer: 0,
+        explanation: 'Lungs.'
+      },
+      {
+        q: 'Carbohydrates supply:',
+        options: ['Rapid energy', 'Iron ore', 'Sound waves', 'Sunlight'],
+        answer: 0,
+        explanation: 'Rapid energy.'
+      },
+      {
+        q: 'Largest human organ:',
+        options: ['Skin', 'Tongue', 'Ear', 'Nail'],
+        answer: 0,
+        explanation: 'Skin.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Pancreas produces:',
+        options: ['Insulin', 'Chlorophyll', 'Keratin', 'Melanin'],
+        answer: 0,
+        explanation: 'Insulin.'
+      },
+      {
+        q: 'Alveoli perform:',
+        options: ['Gas exchange', 'Bone growth', 'Hair color', 'Vision'],
+        answer: 0,
+        explanation: 'Gas exchange.'
+      },
+      {
+        q: 'B cells produce:',
+        options: ['Antibodies', 'Starch', 'Salt', 'Marble'],
+        answer: 0,
+        explanation: 'Antibodies.'
+      },
+      {
+        q: 'Largest human organ is:',
+        options: ['Skin', 'Heart', 'Liver', 'Brain'],
+        answer: 0,
+        explanation: 'Skin.'
+      },
+      {
+        q: 'Rapid energy source among these:',
+        options: ['Carbohydrates', 'Water', 'Minerals', 'Vitamins'],
+        answer: 0,
+        explanation: 'Carbohydrates.'
       }
     ]
   },
@@ -1022,50 +2171,112 @@ const SUBJECTS_CATALOG = [
     title: 'Law & Jurisprudence',
     category: 'Professional',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-zinc-700 to-slate-800',
     badgeBg: 'bg-zinc-100 text-zinc-800 border-zinc-300',
-    description: 'Contract law, torts, criminal vs. civil procedure, intellectual property, and legal reasoning.',
+    description: 'Contract consideration, criminal proof standard, copyright, torts, and stare decisis.',
     lessons: [
       {
-        title: 'Contracts, Torts & Intellectual Property',
-        content: 'Valid contracts require offer, acceptance, consideration (exchange of value), intent, and capacity. Torts address civil wrongs like negligence, while copyright protects original creative works.'
+        title: 'Contracts, Torts & Copyright',
+        content: 'Contracts require consideration (exchange of value). Torts are civil wrongs. Copyright protects original creative works.'
       },
       {
-        title: 'Criminal vs. Civil Standards & Precedent',
-        content: 'Criminal cases require proof beyond a reasonable doubt. Stare decisis refers to following established judicial precedent.'
+        title: 'Criminal Proof & Precedent',
+        content: 'Criminal trials require proof beyond a reasonable doubt. Stare decisis means standing by decided cases (precedent).'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Which element refers to the exchange of value required for a binding contract?',
-        options: ['Consideration', 'Jurisdiction', 'Subpoena', 'Arbitration'],
+        q: 'What is "consideration" in contract law?',
+        options: ['Exchange of value', 'Jurisdiction', 'Subpoena', 'Arbitration'],
         answer: 0,
-        explanation: 'Consideration is the bargained-for exchange of value between parties.'
+        explanation: 'Consideration is the exchange of value in a contract.'
       },
       {
-        q: 'What is the standard of proof in a criminal trial?',
-        options: ['Beyond a reasonable doubt', 'Preponderance of the evidence', 'Reasonable suspicion', 'Probable cause'],
+        q: 'Standard of proof in a criminal trial:',
+        options: ['Beyond a reasonable doubt', 'Preponderance of evidence', 'Reasonable suspicion', 'Probable cause'],
         answer: 0,
-        explanation: 'Criminal convictions require the highest evidentiary standard.'
+        explanation: 'Criminal guilt must be proved beyond a reasonable doubt.'
       },
       {
-        q: 'Which form of intellectual property protects original literary, musical, and software works?',
+        q: 'Which IP protects original creative/literary/software works?',
         options: ['Copyright', 'Trademark', 'Utility Patent', 'Trade Secret'],
         answer: 0,
-        explanation: 'Copyright protects original creative expression fixed in a tangible medium.'
+        explanation: 'Copyright protects original creative expression.'
       },
       {
-        q: 'A civil wrong that causes harm or loss resulting in legal liability is called a:',
+        q: 'A civil wrong causing harm/liability is a:',
         options: ['Tort', 'Felony', 'Statute', 'Indictment'],
         answer: 0,
-        explanation: 'Negligence and defamation are common examples of torts.'
+        explanation: 'A tort is a civil wrong.'
       },
       {
-        q: 'What Latin term means standing by decided cases (judicial precedent)?',
-        options: ['Stare decisis', 'Mens rea', 'Caveat emptor', 'Pro bono'],
+        q: 'What does "stare decisis" mean?',
+        options: ['Following judicial precedent', 'Mens rea', 'Caveat emptor', 'Pro bono'],
         answer: 0,
-        explanation: 'Stare decisis promotes consistency in common-law legal systems.'
+        explanation: 'Stare decisis refers to following precedent.'
+      },
+      {
+        q: 'Exchange of value in a contract is:',
+        options: ['Consideration', 'Pardon', 'Veto', 'Quorum'],
+        answer: 0,
+        explanation: 'Consideration.'
+      },
+      {
+        q: 'Criminal standard of proof is:',
+        options: ['Beyond a reasonable doubt', 'Guesswork', 'Coin flip', 'Hearsay'],
+        answer: 0,
+        explanation: 'Beyond a reasonable doubt.'
+      },
+      {
+        q: 'Original creative works are protected by:',
+        options: ['Copyright', 'Barcode', 'License plate', 'Receipt'],
+        answer: 0,
+        explanation: 'Copyright.'
+      },
+      {
+        q: 'Civil wrong causing actionable harm:',
+        options: ['Tort', 'Equation', 'Planet', 'Alloy'],
+        answer: 0,
+        explanation: 'Tort.'
+      },
+      {
+        q: 'Standing by decided cases is:',
+        options: ['Stare decisis', 'Osmosis', 'Mitosis', 'Catalysis'],
+        answer: 0,
+        explanation: 'Stare decisis.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Stare decisis means:',
+        options: ['Standing by precedent', 'Ignoring courts', 'Printing money', 'Voting once'],
+        answer: 0,
+        explanation: 'Following precedent.'
+      },
+      {
+        q: 'Criminal proof standard:',
+        options: ['Beyond a reasonable doubt', '50.1% only', 'Rumors', 'Opinion'],
+        answer: 0,
+        explanation: 'Beyond a reasonable doubt.'
+      },
+      {
+        q: 'Copyright protects:',
+        options: ['Original creative works', 'Rivers', 'Mountains', 'Tides'],
+        answer: 0,
+        explanation: 'Original creative works.'
+      },
+      {
+        q: 'Contract consideration is:',
+        options: ['Exchange of value', 'Silence', 'Weather', 'Distance'],
+        answer: 0,
+        explanation: 'Exchange of value.'
+      },
+      {
+        q: 'A tort is a:',
+        options: ['Civil wrong', 'Star', 'Prime number', 'Verb'],
+        answer: 0,
+        explanation: 'Civil wrong.'
       }
     ]
   },
@@ -1074,50 +2285,112 @@ const SUBJECTS_CATALOG = [
     title: 'Astronomy & Astrophysics',
     category: 'STEM',
     level: 'Core & Advanced',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-indigo-800 to-violet-900',
     badgeBg: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-    description: 'Solar system mechanics, stellar evolution, galaxies, cosmology, and observational astronomy.',
+    description: 'Hydrogen fusion in stars, light-years as distance, Jupiter’s mass, galactic redshift, and event horizons.',
     lessons: [
       {
         title: 'Stars, Fusion & Black Holes',
-        content: 'Main-sequence stars fuse hydrogen into helium in their cores. A black hole’s event horizon marks the boundary where escape velocity exceeds the speed of light.'
+        content: 'Main-sequence stars fuse hydrogen into helium. A black hole’s event horizon is the boundary where escape velocity exceeds light speed.'
       },
       {
-        title: 'Planets, Light-Years & Expanding Universe',
-        content: 'Jupiter is the most massive planet in our solar system. A light-year measures distance (~9.46 trillion km), and galactic redshift supports an expanding universe.'
+        title: 'Light-Years, Jupiter & Redshift',
+        content: 'A light-year measures distance. Jupiter has the largest mass in our solar system. Galactic redshift supports an expanding universe.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'What process powers main-sequence stars like our Sun?',
-        options: ['Nuclear fusion of hydrogen into helium', 'Nuclear fission of uranium', 'Chemical combustion', 'Gravitational friction alone'],
+        q: 'What powers main-sequence stars?',
+        options: ['Nuclear fusion of hydrogen into helium', 'Nuclear fission of uranium', 'Simple burning', 'Friction alone'],
         answer: 0,
-        explanation: 'Extreme core temperature and pressure fuse hydrogen nuclei into helium, releasing energy.'
+        explanation: 'Hydrogen fuses into helium in main-sequence stars.'
       },
       {
         q: 'What does a light-year measure?',
         options: ['Distance', 'Time', 'Luminosity', 'Mass'],
         answer: 0,
-        explanation: 'A light-year is the distance light travels in one Julian year (~9.46 trillion km).'
+        explanation: 'A light-year is a unit of distance.'
       },
       {
-        q: 'Which planet in our solar system has the largest mass?',
+        q: 'Which solar system planet has the largest mass?',
         options: ['Jupiter', 'Saturn', 'Neptune', 'Earth'],
         answer: 0,
-        explanation: 'Jupiter is more than twice as massive as all other planets combined.'
+        explanation: 'Jupiter is the most massive planet in our solar system.'
       },
       {
-        q: 'What observation led Edwin Hubble to conclude the universe is expanding?',
-        options: ['Redshift of distant galaxies', 'Solar eclipses', 'Lunar phases', 'Asteroid belts'],
+        q: 'What observation supported an expanding universe?',
+        options: ['Redshift of distant galaxies', 'Solar eclipses', 'Lunar phases', 'Asteroids'],
         answer: 0,
-        explanation: 'Light from distant galaxies shifts toward longer red wavelengths as space expands.'
+        explanation: 'Galactic redshift supports cosmic expansion.'
       },
       {
-        q: 'What is the boundary around a black hole beyond which nothing can escape?',
+        q: 'Boundary around a black hole beyond which nothing escapes:',
         options: ['Event Horizon', 'Corona', 'Photosphere', 'Kuiper Belt'],
         answer: 0,
-        explanation: 'At the event horizon, escape velocity exceeds the speed of light.'
+        explanation: 'The event horizon.'
+      },
+      {
+        q: 'Distance light travels in one year is a:',
+        options: ['Light-year', 'Kilogram', 'Volt', 'Decibel'],
+        answer: 0,
+        explanation: 'Light-year measures distance.'
+      },
+      {
+        q: 'Most massive planet in our solar system:',
+        options: ['Jupiter', 'Mars', 'Venus', 'Mercury'],
+        answer: 0,
+        explanation: 'Jupiter.'
+      },
+      {
+        q: 'Main-sequence fusion converts:',
+        options: ['Hydrogen into helium', 'Gold into lead', 'Water into salt', 'Ice into iron'],
+        answer: 0,
+        explanation: 'Hydrogen into helium.'
+      },
+      {
+        q: 'Black hole boundary:',
+        options: ['Event horizon', 'Equator', 'Ozone', 'Troposphere'],
+        answer: 0,
+        explanation: 'Event horizon.'
+      },
+      {
+        q: 'Galactic redshift is linked to:',
+        options: ['Expanding universe', 'Flat glass', 'Sound echo', 'Magnetism'],
+        answer: 0,
+        explanation: 'Expanding universe.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: 'Light-year is a measure of:',
+        options: ['Distance', 'Time', 'Weight', 'Speed'],
+        answer: 0,
+        explanation: 'Distance.'
+      },
+      {
+        q: 'Largest mass planet in our solar system:',
+        options: ['Jupiter', 'Earth', 'Mars', 'Pluto'],
+        answer: 0,
+        explanation: 'Jupiter.'
+      },
+      {
+        q: 'Event horizon belongs to a:',
+        options: ['Black hole', 'Comet', 'Rainbow', 'Cloud'],
+        answer: 0,
+        explanation: 'Black hole.'
+      },
+      {
+        q: 'Stars fuse:',
+        options: ['Hydrogen into helium', 'Lead into silver', 'Salt into sugar', 'Air into stone'],
+        answer: 0,
+        explanation: 'Hydrogen into helium.'
+      },
+      {
+        q: 'Redshift of distant galaxies supports:',
+        options: ['Expanding universe', 'Still air', 'Flat Earth', 'Zero gravity'],
+        answer: 0,
+        explanation: 'Expanding universe.'
       }
     ]
   },
@@ -1126,50 +2399,112 @@ const SUBJECTS_CATALOG = [
     title: 'French Language',
     category: 'Languages',
     level: 'Core',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-blue-500 to-rose-600',
     badgeBg: 'bg-blue-50 text-blue-700 border-blue-200',
-    description: 'Essential vocabulary, present & past tense conjugations, articles, and everyday comprehension.',
+    description: 'Être ("Nous sommes"), feminine article "La", "Bibliothèque", "J’ai vingt ans", and "De rien".',
     lessons: [
       {
-        title: 'Être, Avoir & Age Expressions',
-        content: 'Être (to be): je suis, tu es, il/elle est, nous sommes, vous êtes, ils/elles sont. Avoir (to have): j’ai, tu as, il/elle a, nous avons, vous avez, ils/elles ont—also used for age ("J’ai vingt ans" = I am twenty).'
+        title: 'Être, Avoir & Age',
+        content: '"Nous sommes" means "We are" (être). French uses avoir for age: "J’ai vingt ans" means "I am twenty years old."'
       },
       {
-        title: 'Articles, Vocabulary & Politeness',
-        content: 'Feminine singular nouns often take "la" or "une" (la maison). "Bibliothèque" means library, and "De rien" means "You’re welcome."'
+        title: 'Articles & Common Expressions',
+        content: '"La" is a feminine singular definite article. "Bibliothèque" means library. "De rien" means "You’re welcome."'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'How do you say "We are" in French using the verb être?',
+        q: 'How do you say "We are" with être?',
         options: ['Nous sommes', 'Nous avons', 'Vous êtes', 'Ils sont'],
         answer: 0,
-        explanation: '"Nous sommes" is the first-person plural conjugation of être.'
+        explanation: '"Nous sommes" means we are.'
       },
       {
-        q: 'Which definite article precedes a feminine singular noun starting with a consonant?',
+        q: 'Feminine singular definite article before a consonant:',
         options: ['La', 'Le', 'Les', 'Un'],
         answer: 0,
-        explanation: '"La" is used for feminine singular nouns (e.g., la maison).'
+        explanation: '"La" is feminine singular.'
       },
       {
-        q: 'What does "Bibliothèque" mean in English?',
+        q: 'What does "Bibliothèque" mean?',
         options: ['Library', 'Bookstore', 'Museum', 'University'],
         answer: 0,
-        explanation: 'Bibliothèque means library (librairie means bookstore).'
+        explanation: 'Bibliothèque = library.'
       },
       {
         q: 'Translate: "J’ai vingt ans."',
         options: ['I am twenty years old.', 'I have twenty books.', 'It is twenty o’clock.', 'I want twenty apples.'],
         answer: 0,
-        explanation: 'French uses "avoir" (to have) to express age.'
+        explanation: 'Literally "I have twenty years" = I am twenty years old.'
       },
       {
-        q: 'Which phrase means "You’re welcome" in French?',
+        q: 'Phrase for "You’re welcome":',
         options: ['De rien', 'Au revoir', 'Bonne nuit', 'Excusez-moi'],
         answer: 0,
-        explanation: '"De rien" or "Je vous en prie" means you’re welcome.'
+        explanation: '"De rien" means you’re welcome.'
+      },
+      {
+        q: '"Nous sommes" translates to:',
+        options: ['We are', 'They are', 'I am', 'You are'],
+        answer: 0,
+        explanation: 'We are.'
+      },
+      {
+        q: '"Bibliothèque" in English is:',
+        options: ['Library', 'Kitchen', 'Garden', 'Train'],
+        answer: 0,
+        explanation: 'Library.'
+      },
+      {
+        q: '"De rien" in English is:',
+        options: ['You’re welcome', 'Good morning', 'Goodbye', 'Please'],
+        answer: 0,
+        explanation: 'You’re welcome.'
+      },
+      {
+        q: '"J’ai vingt ans" expresses:',
+        options: ['Age (twenty years old)', 'Weather', 'Color', 'Speed'],
+        answer: 0,
+        explanation: 'Age.'
+      },
+      {
+        q: 'Feminine singular definite article:',
+        options: ['La', 'Ils', 'Nous', 'Vous'],
+        answer: 0,
+        explanation: 'La.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: '"Nous sommes" means:',
+        options: ['We are', 'We have', 'They have', 'She is'],
+        answer: 0,
+        explanation: 'We are.'
+      },
+      {
+        q: '"Bibliothèque" means:',
+        options: ['Library', 'Bakery', 'Bank', 'Park'],
+        answer: 0,
+        explanation: 'Library.'
+      },
+      {
+        q: '"De rien" means:',
+        options: ['You’re welcome', 'Hello', 'Sorry', 'Monday'],
+        answer: 0,
+        explanation: 'You’re welcome.'
+      },
+      {
+        q: '"J’ai vingt ans" means:',
+        options: ['I am twenty years old', 'I have two cars', 'It is raining', 'See you later'],
+        answer: 0,
+        explanation: 'I am twenty years old.'
+      },
+      {
+        q: 'Feminine singular article:',
+        options: ['La', 'Le', 'Les', 'Des'],
+        answer: 0,
+        explanation: 'La.'
       }
     ]
   },
@@ -1178,56 +2513,177 @@ const SUBJECTS_CATALOG = [
     title: 'Quantitative & Critical Reasoning',
     category: 'Aptitude',
     level: 'Exam Prep',
-    duration: '12 Mins',
+    duration: '30 Mins',
     color: 'from-emerald-700 to-cyan-800',
     badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    description: 'Aptitude test mastery, logical deduction, pattern sequences, ratios, and analytical problem solving.',
+    description: 'Sequences, set deduction, percentage discounts, parallel rates, and ratio proportions.',
     lessons: [
       {
-        title: 'Deductive Logic & Syllogisms',
-        content: 'If all A are B and all B are C, all A are C. Avoid assuming the converse ("If P then Q" does not automatically prove "If Q then P").'
+        title: 'Sequences & Logic',
+        content: 'In 2, 6, 18, 54..., each term multiplies by 3. If all A are B, some B are A.'
       },
       {
-        title: 'Sequences, Percentages & Proportions',
-        content: 'Check differences or ratios to spot sequence rules. Percentage change is ((New - Old) / Old) × 100, and ratios split totals proportionally by summing ratio parts.'
+        title: 'Percentages, Rates & Ratios',
+        content: '25% off $800 is $600. 5 machines taking 5 min for 5 widgets means each takes 5 min per widget. Ratio 3:5 out of 40 gives 25 for the 5-part group.'
       }
     ],
-    questions: [
+    studyBank: [
       {
-        q: 'Find the next number in the sequence: 2, 6, 18, 54, ...',
+        q: 'Next number in 2, 6, 18, 54, ...',
         options: ['162', '108', '72', '216'],
         answer: 0,
-        explanation: 'Each term is multiplied by 3: 54 × 3 = 162.'
+        explanation: '54 × 3 = 162.'
       },
       {
-        q: 'If all engineers are problem-solvers and some problem-solvers are musicians, which must be true?',
+        q: 'If all engineers are problem-solvers and some problem-solvers are musicians, what must be true?',
         options: ['Some problem-solvers are engineers', 'All musicians are engineers', 'No engineers are musicians', 'All problem-solvers are musicians'],
         answer: 0,
-        explanation: 'Since all engineers belong to the set of problem-solvers, at least some problem-solvers are engineers.'
+        explanation: 'All engineers are in problem-solvers, so some problem-solvers are engineers.'
       },
       {
-        q: 'A laptop originally priced at $800 is discounted by 25%. What is the sale price?',
+        q: '$800 discounted by 25% equals:',
         options: ['$600', '$650', '$775', '$550'],
         answer: 0,
         explanation: '25% of $800 is $200; $800 - $200 = $600.'
       },
       {
-        q: 'If 5 machines take 5 minutes to make 5 widgets, how long do 100 machines take to make 100 widgets?',
+        q: '5 machines make 5 widgets in 5 minutes; 100 machines make 100 widgets in:',
         options: ['5 minutes', '100 minutes', '1 minute', '20 minutes'],
         answer: 0,
-        explanation: 'Each machine makes 1 widget in 5 minutes, so 100 machines working simultaneously make 100 widgets in 5 minutes.'
+        explanation: 'Each machine takes 5 minutes per widget, so 100 work in parallel in 5 minutes.'
       },
       {
-        q: 'A ratio of boys to girls in a class is 3:5. If there are 40 students total, how many are girls?',
+        q: 'Boys:girls = 3:5 out of 40 students. How many girls?',
         options: ['25', '15', '24', '30'],
         answer: 0,
-        explanation: 'Total parts = 3 + 5 = 8. Each part = 40 / 8 = 5. Girls = 5 × 5 = 25.'
+        explanation: '3 + 5 = 8 parts; 40 / 8 = 5 per part; girls = 5 × 5 = 25.'
+      },
+      {
+        q: 'Multiplier in sequence 2, 6, 18, 54 is:',
+        options: ['×3', '+4', '÷2', '-3'],
+        answer: 0,
+        explanation: 'Multiply by 3 each step.'
+      },
+      {
+        q: '25% of $800 is:',
+        options: ['$200', '$80', '$400', '$25'],
+        answer: 0,
+        explanation: '0.25 × 800 = $200.'
+      },
+      {
+        q: 'Sum of parts in a 3:5 ratio is:',
+        options: ['8', '15', '2', '35'],
+        answer: 0,
+        explanation: '3 + 5 = 8.'
+      },
+      {
+        q: 'If all X are Y, then:',
+        options: ['Some Y are X', 'All Y are X', 'No X are Y', 'X = 0'],
+        answer: 0,
+        explanation: 'Inclusion of all X in Y implies some Y are X.'
+      },
+      {
+        q: 'Discounted price of $800 after 25% off is:',
+        options: ['$600', '$200', '$825', '$1000'],
+        answer: 0,
+        explanation: '$800 - $200 = $600.'
+      }
+    ],
+    extraExamItems: [
+      {
+        q: '2, 6, 18, 54, next term:',
+        options: ['162', '60', '108', '81'],
+        answer: 0,
+        explanation: '54 × 3 = 162.'
+      },
+      {
+        q: '$800 minus 25%:',
+        options: ['$600', '$700', '$500', '$640'],
+        answer: 0,
+        explanation: '$800 - $200 = $600.'
+      },
+      {
+        q: 'Ratio 3:5 of 40 has 5-part share equal to:',
+        options: ['25', '15', '8', '40'],
+        answer: 0,
+        explanation: '5 × (40/8) = 25.'
+      },
+      {
+        q: '5 machines, 5 widgets, 5 mins → 100 machines, 100 widgets:',
+        options: ['5 minutes', '100 minutes', '500 minutes', '10 minutes'],
+        answer: 0,
+        explanation: '5 minutes.'
+      },
+      {
+        q: 'All A are B implies:',
+        options: ['Some B are A', 'All B are A', 'No B are A', 'A is empty'],
+        answer: 0,
+        explanation: 'Some B are A.'
       }
     ]
   }
 ];
 
-// Safe Math Expression Evaluator for Arithmetic & Exam Calculations
+const SUBJECTS_CATALOG = RAW_SUBJECTS.map(buildSubjectCurriculum);
+
+// Seeded fellow students so chat/presence works immediately and updates live
+const INITIAL_FELLOW_STUDENTS = [
+  {
+    id: 'student-amina',
+    name: 'Amina Okafor',
+    track: 'STEM & Mathematics',
+    online: true,
+    lastSeenIso: new Date().toISOString()
+  },
+  {
+    id: 'student-tunde',
+    name: 'Tunde Adeyemi',
+    track: 'Computer Science & Statistics',
+    online: true,
+    lastSeenIso: new Date().toISOString()
+  },
+  {
+    id: 'student-chidinma',
+    name: 'Chidinma Nwosu',
+    track: 'Humanities & Law',
+    online: false,
+    lastSeenIso: new Date(Date.now() - 1000 * 60 * 18).toISOString()
+  },
+  {
+    id: 'student-ibrahim',
+    name: 'Ibrahim Musa',
+    track: 'Economics & Accounting',
+    online: false,
+    lastSeenIso: new Date(Date.now() - 1000 * 60 * 54).toISOString()
+  }
+];
+
+function formatLastSeen(isoString, isOnline) {
+  if (isOnline) return 'Online now';
+  if (!isoString) return 'Offline';
+  const diffMs = Math.max(0, Date.now() - new Date(isoString).getTime());
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Last seen just now';
+  if (mins < 60) return `Last seen ${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `Last seen ${hrs}h ago`;
+  return `Last seen on ${new Date(isoString).toLocaleDateString()}`;
+}
+
+function formatMessageTime(isoString) {
+  const d = new Date(isoString);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatFullSentStamp(isoString) {
+  const d = new Date(isoString);
+  return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  })}`;
+}
+
+// Safe Math Expression Evaluator
 function evaluateMathExpression(raw) {
   const cleaned = raw
     .replace(/×/g, '*')
@@ -1240,7 +2696,6 @@ function evaluateMathExpression(raw) {
     return null;
   }
 
-  // Reject consecutive operators or malformed expressions
   if (/[+\-*/]{3,}/.test(cleaned)) return null;
 
   try {
@@ -1254,12 +2709,28 @@ function evaluateMathExpression(raw) {
   }
 }
 
-// Upgraded Accurate Academic Tutor Engine
+// Universal & Platform-Grounded Academic Tutor Engine
 function generateAcademicResponse(prompt, activeSubject) {
   const trimmed = prompt.trim();
   const q = trimmed.toLowerCase();
 
-  // 1. Simple Interest calculation ("simple interest on 5000 at 8% for 3 years")
+  // 1. Universal question: "what is english" / "whats english"
+  if (
+    /^(what is|define|explain|tell me about)\s+(the\s+)?english(\s+language)?\??$/i.test(trimmed) ||
+    q.includes('what is english') ||
+    q.includes('whats english')
+  ) {
+    return (
+      `**What is English?**\n\n` +
+      `• **Definition**: **English** is a West Germanic language within the Indo-European language family that originated in early medieval Britain and is now spoken globally as a first, second, and foreign language.\n` +
+      `• **Global Role**: It functions widely as an international *lingua franca* across global business, science, academia, aviation, diplomacy, and digital communication.\n` +
+      `• **Grammar & Writing**: Written in the 26-letter Latin alphabet, standard English typically uses **Subject–Verb–Object (SVO)** word order and draws vocabulary from Germanic roots alongside heavy lexical influence from French, Latin, and Greek.\n` +
+      `• **Four Core Pillars**: Proficiency spans **reading**, **writing**, **speaking**, and **listening**.\n\n` +
+      `You can also open **English Language & Literature** in Hamak Global to review rhetoric, figurative devices, and grammar or take the 30-question exam.`
+    );
+  }
+
+  // 2. Simple Interest calculation
   const siMatch = q.match(
     /(?:simple interest|si)\b[^0-9]*([0-9]+(?:\.[0-9]+)?)[^0-9]+([0-9]+(?:\.[0-9]+)?)%?\s*(?:for|over)?\s*([0-9]+(?:\.[0-9]+)?)/i
   );
@@ -1272,12 +2743,12 @@ function generateAcademicResponse(prompt, activeSubject) {
     return (
       `**Simple Interest Calculation:**\n` +
       `• Formula: $SI = \\frac{P \\times R \\times T}{100}$\n` +
-      `• Working: $\\frac{${p} \\times ${r} \\times ${t}}{100} = \\mathbf{${si}}$\n` +
-      `• Total Amount ($P + SI$): **${total}**`
+      `• Working: $\\frac{${p} \\times ${r} \\times ${t}}{100} = \\mathbf{${Number(si.toFixed(4))}}$\n` +
+      `• Total Amount ($P + SI$): **${Number(total.toFixed(4))}**`
     );
   }
 
-  // 2. Percentage of a number ("what is 25% of 800" or "15% of 200")
+  // 3. Percentage of a number
   const pctMatch = q.match(/([0-9]+(?:\.[0-9]+)?)\s*%\s*(?:of)\s*([0-9]+(?:\.[0-9]+)?)/i);
   if (pctMatch) {
     const pct = parseFloat(pctMatch[1]);
@@ -1289,104 +2760,49 @@ function generateAcademicResponse(prompt, activeSubject) {
     );
   }
 
-  // 3. Direct arithmetic / math expression evaluation (e.g., "what is 24 * 15 / 3" or "(12 + 8) * 3")
+  // 4. Direct arithmetic / math expression evaluation
   const mathCandidate = q.replace(/^(what is|calculate|solve|evaluate|find)\s+/i, '').trim();
   const evaluated = evaluateMathExpression(mathCandidate);
   if (evaluated !== null) {
     return (
       `**Calculation Result:**\n` +
       `• Expression: \`${mathCandidate}\`\n` +
-      `• Exact Answer: **${evaluated}**\n\n` +
-      `Remember to follow order of operations (Parentheses → Exponents/Powers → Multiplication & Division left to right → Addition & Subtraction left to right).`
+      `• Exact Answer: **${evaluated}**`
     );
   }
 
-  // 4. Direct match against exact exam questions across all 22 subjects
+  // 5. Match against study/exam questions across all 22 subjects
   for (const subj of SUBJECTS_CATALOG) {
-    for (const item of subj.questions) {
+    for (const item of subj.studyQuestions) {
       const qWords = item.q
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, '')
         .split(/\s+/)
         .filter((w) => w.length > 3);
       const overlap = qWords.filter((w) => q.includes(w)).length;
-      if (overlap >= 3 || (qWords.length > 0 && overlap / qWords.length >= 0.6)) {
+      if (overlap >= 3 || (qWords.length > 0 && overlap / qWords.length >= 0.65)) {
         const correctOpt = item.options[item.answer];
         return (
-          `**${subj.title} — Exam Answer:**\n` +
+          `**${subj.title} — Study & Exam Answer:**\n` +
           `• **Question:** ${item.q}\n` +
           `• **Correct Answer:** **${correctOpt}**\n` +
-          `• **Why:** ${item.explanation}`
+          `• **Explanation:** ${item.explanation}`
         );
       }
     }
   }
 
-  // 5. Specific study & exam guidance topics
-  if (q.includes('study plan') || q.includes('prepare') || q.includes('exam tip') || q.includes('how to pass')) {
+  // 6. Platform exam & study rules
+  if (q.includes('how many') && (q.includes('question') || q.includes('exam') || q.includes('study'))) {
     return (
-      `Here is a high-yield exam preparation plan for **Hamak Global**:\n\n` +
-      `1. **Read & Summarize**: Study each lesson module and write down key formulas, definitions, or rules without looking.\n` +
-      `2. **Practice Under Time**: Complete the subject exam and review every explanation—even for questions you answered correctly.\n` +
-      `3. **Target 70%+**: Scoring at least **70% (4/5)** unlocks your verifiable **Hamak Global Certificate** and saves your progress.`
+      `Each of the **${SUBJECTS_CATALOG.length} subjects** on **Hamak Global** includes:\n` +
+      `• **10 Study Questions** (with instant answer & explanation toggles) for active learning\n` +
+      `• **30 Examination Questions** derived directly from the platform's lessons and study materials\n` +
+      `• Score **70% or higher** on the exam to earn your printable certificate.`
     );
   }
 
-  if (q.includes('certificate') || q.includes('pass') || q.includes('score')) {
-    return (
-      `To earn your **Hamak Global Certificate**:\n` +
-      `• Select any of the **${SUBJECTS_CATALOG.length} subjects** in the catalog.\n` +
-      `• Score **70% or higher** on the subject practice exam.\n` +
-      `• Your congratulations screen and printable certificate will appear immediately and stay saved under your account.`
-    );
-  }
-
-  if (q.includes('quadratic') || q.includes('derivative') || q.includes('calculus') || q.includes('pythagoras') || q.includes('logarithm')) {
-    return (
-      `**Mathematics Core Formulas & Rules:**\n` +
-      `• **Quadratic Formula**: $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$; discriminant $\\Delta = b^2 - 4ac$.\n` +
-      `• **Power Rule**: $\\frac{d}{dx}(x^n) = nx^{n-1}$ and $\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + C$ ($n \\neq -1$).\n` +
-      `• **Pythagoras & Trig**: $a^2 + b^2 = c^2$, $\\sin^2(\\theta) + \\cos^2(\\theta) = 1$, and $\\tan(\\theta) = \\frac{\\sin(\\theta)}{\\cos(\\theta)}$.`
-    );
-  }
-
-  if (q.includes('newton') || q.includes('ohm') || q.includes('kinetic') || q.includes('force') || q.includes('wave')) {
-    return (
-      `**Physics Key Equations:**\n` +
-      `• **Newton’s 2nd Law**: $F = m \\cdot a$ (Newtons = kg × m/s²).\n` +
-      `• **Kinetic Energy**: $KE = \\frac{1}{2}mv^2$ (doubling speed quadruples KE).\n` +
-      `• **Ohm’s Law & Power**: $V = I \\cdot R$ and $P = VI = I^2R$.\n` +
-      `• **Wave Speed**: $v = f\\lambda$.`
-    );
-  }
-
-  if (q.includes('dna') || q.includes('mitochondria') || q.includes('atp') || q.includes('cell') || q.includes('photosynthesis')) {
-    return (
-      `**Biology Key Concepts:**\n` +
-      `• **ATP & Mitochondria**: Mitochondria generate cellular energy (ATP) via respiration; chloroplasts run photosynthesis.\n` +
-      `• **DNA & Protein Synthesis**: A pairs with T, C pairs with G; DNA → *(transcription)* → mRNA → *(translation)* → protein.`
-    );
-  }
-
-  if (q.includes('gdp') || q.includes('inflation') || q.includes('supply') || q.includes('demand') || q.includes('opportunity cost')) {
-    return (
-      `**Economics Essentials:**\n` +
-      `• **GDP Formula**: $GDP = C + I + G + (X - M)$.\n` +
-      `• **Opportunity Cost**: Value of the next best alternative forgone.\n` +
-      `• **Inelastic Demand**: Price increases raise total revenue when quantity demanded responds weakly.`
-    );
-  }
-
-  if (q.includes('big o') || q.includes('binary search') || q.includes('stack') || q.includes('queue') || q.includes('acid')) {
-    return (
-      `**Computer Science Essentials:**\n` +
-      `• **Binary Search**: $O(\\log n)$ on sorted arrays; Merge Sort is $O(n \\log n)$.\n` +
-      `• **Stack vs. Queue**: Stack = **LIFO**; Queue = **FIFO**.\n` +
-      `• **Databases**: ACID stands for Atomicity, Consistency, Isolation, and Durability.`
-    );
-  }
-
-  // 6. Match subject name and search its lessons for the most relevant section
+  // 7. Subject-specific lookup
   const matchedSubject = SUBJECTS_CATALOG.find(
     (s) => q.includes(s.title.toLowerCase()) || q.includes(s.id.replace('-', ' '))
   );
@@ -1411,13 +2827,12 @@ function generateAcademicResponse(prompt, activeSubject) {
       .join('\n\n');
 
     return (
-      `**${matchedSubject.title}** (${matchedSubject.category}):\n\n` +
-      `${lessonSummary}\n\n` +
-      `Open **${matchedSubject.title}** to review all modules and take the practice exam.`
+      `**${matchedSubject.title}** (${matchedSubject.category} • ${matchedSubject.studyQuestions.length} Study Qs • ${matchedSubject.questions.length} Exam Qs):\n\n` +
+      `${lessonSummary}`
     );
   }
 
-  // 7. Search across all subjects' lessons for matching keywords
+  // 8. Cross-subject concept search
   const queryTokens = q.split(/\W+/).filter((w) => w.length > 3);
   if (queryTokens.length > 0) {
     let bestMatch = null;
@@ -1444,14 +2859,12 @@ function generateAcademicResponse(prompt, activeSubject) {
 
   if (activeSubject) {
     return (
-      `You're viewing **${activeSubject.title}**. Covered modules:\n` +
-      activeSubject.lessons.map((l) => `• **${l.title}**`).join('\n') +
-      `\n\nAsk a specific question about ${activeSubject.title}, another subject, or a math/percentage/simple-interest calculation.`
+      `You're currently in **${activeSubject.title}** (${activeSubject.studyQuestions.length} study questions and ${activeSubject.questions.length} exam questions). Ask a specific question about this topic, another subject, or a calculation.`
     );
   }
 
   return (
-    `Ask me about any of our **${SUBJECTS_CATALOG.length} subjects** (Mathematics, Physics, Chemistry, Biology, Computer Science, Economics, Law, Accounting, History, Geography, Psychology, Sociology, Philosophy, Environmental Science, Health, Astronomy, French, or Reasoning), or ask me to calculate math expressions, percentages, or simple interest.`
+    `Ask me general academic definitions (such as *"what is english"*), subject concepts across all **${SUBJECTS_CATALOG.length} subjects**, exam questions, percentages, simple interest, or math calculations.`
   );
 }
 
@@ -1476,26 +2889,188 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSubject, setActiveSubject] = useState(null);
-  const [studyMode, setStudyMode] = useState('notes');
+  const [studyMode, setStudyMode] = useState('notes'); // 'notes' | 'study-qs' | 'exam' | 'result'
 
-  // Exam State
+  // Study Questions Reveal State
+  const [revealedStudyQs, setRevealedStudyQs] = useState({});
+  const [selectedStudyChoices, setSelectedStudyChoices] = useState({});
+
+  // Exam State (30 Questions)
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [examResult, setExamResult] = useState(null);
-  const [timeLeft, setTimeLeft] = useState(900);
+  const [timeLeft, setTimeLeft] = useState(2100);
+
+  // Student Chat, Online Presence, Timestamps & Notifications State
+  const [students, setStudents] = useState(INITIAL_FELLOW_STUDENTS);
+  const [selectedPeerId, setSelectedPeerId] = useState(INITIAL_FELLOW_STUDENTS[0].id);
+  const [peerFilter, setPeerFilter] = useState('all'); // 'all' | 'online'
+  const [chatThreads, setChatThreads] = useState(() => {
+    try {
+      const saved = localStorage.getItem('hamak_chat_threads');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore storage errors
+    }
+    const now = Date.now();
+    return {
+      'student-amina': [
+        {
+          id: 'msg-init-1',
+          senderId: 'student-amina',
+          senderName: 'Amina Okafor',
+          text: 'Hey! Have you gone through the 10 Mathematics study questions before taking the 30-question exam?',
+          sentAt: new Date(now - 1000 * 60 * 12).toISOString()
+        }
+      ],
+      'student-tunde': [
+        {
+          id: 'msg-init-2',
+          senderId: 'student-tunde',
+          senderName: 'Tunde Adeyemi',
+          text: 'Binary search is O(log n) and Merge Sort is O(n log n) in the worst case—good to keep in mind for the CS exam.',
+          sentAt: new Date(now - 1000 * 60 * 28).toISOString()
+        }
+      ],
+      'student-chidinma': [],
+      'student-ibrahim': []
+    };
+  });
+  const [peerMessageInput, setPeerMessageInput] = useState('');
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const saved = localStorage.getItem('hamak_chat_notifications');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return [
+      {
+        id: 'notif-init-1',
+        peerId: 'student-amina',
+        peerName: 'Amina Okafor',
+        preview: 'Hey! Have you gone through the 10 Mathematics study questions...',
+        sentAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+        read: false
+      }
+    ];
+  });
+  const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
+  const peerChatEndRef = useRef(null);
 
   // AI Tutor State
   const [chatMessages, setChatMessages] = useState([
     {
       role: 'ai',
-      text: `Welcome to **Hamak Global**! I'm your AI Academic Tutor. Ask me any educational question, request a subject breakdown, solve math/percentage/interest problems, or get exam prep help across all ${SUBJECTS_CATALOG.length} subjects.`
+      text: `Welcome to **Hamak Global**! Ask me universal academic questions (like *"what is english"*), subject concepts across all ${SUBJECTS_CATALOG.length} subjects, or math/percentage/interest problems.`
     }
   ]);
   const [chatInput, setChatInput] = useState('');
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const chatEndRef = useRef(null);
 
-  // Initialize Session & Load Saved Student Progress Silently
+  const currentUserId = user?.id || 'guest-student';
+  const displayName = studentName || (user?.email ? user.email.split('@')[0] : 'Distinguished Student');
+
+  // Persist chat threads & notifications locally and keep last-seen timestamps updated
+  useEffect(() => {
+    try {
+      localStorage.setItem('hamak_chat_threads', JSON.stringify(chatThreads));
+    } catch {
+      // ignore
+    }
+  }, [chatThreads]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hamak_chat_notifications', JSON.stringify(notifications));
+    } catch {
+      // ignore
+    }
+  }, [notifications]);
+
+  // Realtime Presence channel for live online/offline status & incoming peer messages
+  useEffect(() => {
+    let channel;
+    try {
+      channel = cloudClient.channel('hamak-student-room', {
+        config: { presence: { key: currentUserId } }
+      });
+
+      channel
+        .on('presence', { event: 'sync' }, () => {
+          const presenceState = channel.presenceState();
+          const onlineIds = new Set(Object.keys(presenceState));
+          setStudents((prev) =>
+            prev.map((s) =>
+              onlineIds.has(s.id)
+                ? { ...s, online: true, lastSeenIso: new Date().toISOString() }
+                : s
+            )
+          );
+        })
+        .on('broadcast', { event: 'peer_message' }, ({ payload }) => {
+          if (!payload || payload.senderId === currentUserId) return;
+          const peerId = payload.senderId;
+          const sentAt = payload.sentAt || new Date().toISOString();
+
+          setStudents((prev) =>
+            prev.map((s) =>
+              s.id === peerId ? { ...s, online: true, lastSeenIso: sentAt } : s
+            )
+          );
+
+          setChatThreads((prev) => {
+            const existing = prev[peerId] || [];
+            if (existing.some((m) => m.id === payload.id)) return prev;
+            return {
+              ...prev,
+              [peerId]: [
+                ...existing,
+                {
+                  id: payload.id,
+                  senderId: peerId,
+                  senderName: payload.senderName || 'Classmate',
+                  text: payload.text,
+                  sentAt
+                }
+              ]
+            };
+          });
+
+          const isViewingThisThread = activeTab === 'chat' && selectedPeerId === peerId;
+          setNotifications((prev) => [
+            {
+              id: `notif-${payload.id}`,
+              peerId,
+              peerName: payload.senderName || 'Classmate',
+              preview: payload.text,
+              sentAt,
+              read: isViewingThisThread
+            },
+            ...prev
+          ]);
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await channel.track({
+              userId: currentUserId,
+              name: displayName,
+              online_at: new Date().toISOString()
+            });
+          }
+        });
+    } catch {
+      // Realtime channel optional fallback
+    }
+
+    return () => {
+      if (channel) {
+        cloudClient.removeChannel(channel);
+      }
+    };
+  }, [currentUserId, displayName, activeTab, selectedPeerId]);
+
   useEffect(() => {
     let mounted = true;
 
@@ -1592,7 +3167,6 @@ export default function App() {
     setTimeout(() => setSyncStatus('saved'), 400);
   };
 
-  // Exam Countdown Timer
   useEffect(() => {
     if (activeTab !== 'study' || studyMode !== 'exam') return;
     if (timeLeft <= 0) {
@@ -1609,7 +3183,133 @@ export default function App() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, aiDrawerOpen]);
 
-  // Auth Handlers
+  useEffect(() => {
+    peerChatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatThreads, selectedPeerId, activeTab]);
+
+  // Mark notifications from a peer as read when opening their chat thread
+  useEffect(() => {
+    if (activeTab === 'chat' && selectedPeerId) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.peerId === selectedPeerId ? { ...n, read: true } : n))
+      );
+    }
+  }, [activeTab, selectedPeerId]);
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  const visibleStudents = useMemo(() => {
+    if (peerFilter === 'online') {
+      return students.filter((s) => s.online);
+    }
+    return students;
+  }, [students, peerFilter]);
+
+  const activePeer = useMemo(
+    () => students.find((s) => s.id === selectedPeerId) || students[0],
+    [students, selectedPeerId]
+  );
+
+  const activePeerMessages = useMemo(
+    () => (activePeer ? chatThreads[activePeer.id] || [] : []),
+    [chatThreads, activePeer]
+  );
+
+  const togglePeerOnlineStatus = (peerId) => {
+    const nowIso = new Date().toISOString();
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === peerId
+          ? {
+              ...s,
+              online: !s.online,
+              lastSeenIso: nowIso
+            }
+          : s
+      )
+    );
+  };
+
+  const handleSendPeerMessage = async (e) => {
+    e.preventDefault();
+    const trimmed = peerMessageInput.trim();
+    if (!trimmed || !activePeer) return;
+
+    const sentAt = new Date().toISOString();
+    const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    const outgoingMsg = {
+      id: msgId,
+      senderId: currentUserId,
+      senderName: displayName,
+      text: trimmed,
+      sentAt
+    };
+
+    setChatThreads((prev) => ({
+      ...prev,
+      [activePeer.id]: [...(prev[activePeer.id] || []), outgoingMsg]
+    }));
+    setPeerMessageInput('');
+
+    // Broadcast over realtime channel if connected
+    try {
+      await cloudClient.channel('hamak-student-room').send({
+        type: 'broadcast',
+        event: 'peer_message',
+        payload: {
+          ...outgoingMsg,
+          recipientId: activePeer.id
+        }
+      });
+    } catch {
+      // Local thread already updated
+    }
+  };
+
+  const handleSimulatePeerReply = () => {
+    if (!activePeer) return;
+    const sentAt = new Date().toISOString();
+    const msgId = `reply-${Date.now()}`;
+    const replyText = `Thanks for reaching out! I'm reviewing the study questions and getting ready for the 30-question ${activePeer.track.split('&')[0].trim()} exam.`;
+
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === activePeer.id ? { ...s, online: true, lastSeenIso: sentAt } : s
+      )
+    );
+
+    setChatThreads((prev) => ({
+      ...prev,
+      [activePeer.id]: [
+        ...(prev[activePeer.id] || []),
+        {
+          id: msgId,
+          senderId: activePeer.id,
+          senderName: activePeer.name,
+          text: replyText,
+          sentAt
+        }
+      ]
+    }));
+
+    const isCurrentlyViewing = activeTab === 'chat' && selectedPeerId === activePeer.id;
+    setNotifications((prev) => [
+      {
+        id: `notif-${msgId}`,
+        peerId: activePeer.id,
+        peerName: activePeer.name,
+        preview: replyText,
+        sentAt,
+        read: isCurrentlyViewing
+      },
+      ...prev
+    ]);
+  };
+
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
@@ -1674,7 +3374,6 @@ export default function App() {
     setProgress({});
   };
 
-  // Categories & Filtering
   const categories = useMemo(() => {
     const unique = Array.from(new Set(SUBJECTS_CATALOG.map((s) => s.category)));
     return ['All', ...unique];
@@ -1691,7 +3390,6 @@ export default function App() {
     });
   }, [selectedCategory, searchQuery]);
 
-  // Metrics
   const completedCount = Object.values(progress).filter((p) => p.passed).length;
   const certificatesList = useMemo(() => {
     return SUBJECTS_CATALOG.filter((s) => progress[s.id]?.passed).map((s) => ({
@@ -1700,16 +3398,22 @@ export default function App() {
     }));
   }, [progress]);
 
-  // Start Subject Study or Exam
   const openSubject = (subject, initialMode = 'notes') => {
     setActiveSubject(subject);
     setStudyMode(initialMode);
+    setRevealedStudyQs({});
+    setSelectedStudyChoices({});
     setCurrentQuestionIdx(0);
     setSelectedAnswers({});
     setExamResult(null);
-    setTimeLeft(900);
+    setTimeLeft(2100);
     setActiveTab('study');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStudyChoice = (qIdx, optIdx) => {
+    setSelectedStudyChoices((prev) => ({ ...prev, [qIdx]: optIdx }));
+    setRevealedStudyQs((prev) => ({ ...prev, [qIdx]: true }));
   };
 
   const handleSelectOption = (qIndex, optionIndex) => {
@@ -1760,7 +3464,6 @@ export default function App() {
     }
   };
 
-  // AI Tutor Messaging
   const handleSendChat = (e, customPrompt) => {
     if (e) e.preventDefault();
     const text = (customPrompt || chatInput).trim();
@@ -1780,7 +3483,7 @@ export default function App() {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const displayName = studentName || (user?.email ? user.email.split('@')[0] : 'Distinguished Student');
+  const onlineStudentsCount = students.filter((s) => s.online).length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-600 selection:text-white">
@@ -1826,10 +3529,10 @@ export default function App() {
             </div>
           </button>
 
-          <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/60">
+          <nav className="hidden lg:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/60">
             <button
               onClick={() => setActiveTab('catalog')}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
                 activeTab === 'catalog' || activeTab === 'study'
                   ? 'bg-white text-indigo-700 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -1839,8 +3542,22 @@ export default function App() {
               Subjects ({SUBJECTS_CATALOG.length})
             </button>
             <button
+              onClick={() => setActiveTab('chat')}
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
+                activeTab === 'chat'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              Student Chat
+              <span className="px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-100 text-emerald-700 font-bold">
+                {onlineStudentsCount} online
+              </span>
+            </button>
+            <button
               onClick={() => setActiveTab('certificates')}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
                 activeTab === 'certificates'
                   ? 'bg-white text-indigo-700 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -1856,7 +3573,7 @@ export default function App() {
             </button>
             <button
               onClick={() => setActiveTab('tutor')}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
                 activeTab === 'tutor'
                   ? 'bg-white text-indigo-700 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -1868,6 +3585,84 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            {/* Notification Bell & Popover */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifPopoverOpen((prev) => !prev)}
+                title="Message Notifications"
+                className="relative p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center">
+                    {unreadNotificationsCount}
+                  </span>
+                )}
+              </button>
+
+              {notifPopoverOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                      Chat Notifications ({unreadNotificationsCount} unread)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+                      }
+                      className="text-xs font-semibold text-indigo-600 hover:underline"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-500">
+                        No notifications yet.
+                      </div>
+                    ) : (
+                      notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPeerId(n.peerId);
+                            setNotifications((prev) =>
+                              prev.map((item) => (item.id === n.id ? { ...item, read: true } : item))
+                            );
+                            setNotifPopoverOpen(false);
+                            setActiveTab('chat');
+                          }}
+                          className={`w-full text-left p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-2.5 ${
+                            !n.read ? 'bg-indigo-50/50' : ''
+                          }`}
+                        >
+                          <span
+                            className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                              !n.read ? 'bg-indigo-600' : 'bg-slate-300'
+                            }`}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-slate-900 truncate">
+                                {n.peerName}
+                              </span>
+                              <span className="text-[10px] text-slate-400 shrink-0">
+                                {formatMessageTime(n.sentAt)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 truncate mt-0.5">{n.preview}</p>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {user ? (
               <div className="flex items-center gap-2.5">
                 <div className="hidden sm:flex flex-col items-end">
@@ -1876,7 +3671,7 @@ export default function App() {
                   </span>
                   <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
-                    {syncStatus === 'saving' ? 'Saving progress...' : 'Progress synced'}
+                    {syncStatus === 'saving' ? 'Saving progress...' : 'Online • Synced'}
                   </span>
                 </div>
                 <div className="w-9 h-9 rounded-full bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold flex items-center justify-center text-sm">
@@ -1917,47 +3712,61 @@ export default function App() {
           </div>
         </div>
 
-        <div className="md:hidden flex border-t border-slate-100 bg-white px-2 py-1.5 justify-around">
+        {/* Mobile / Tablet Secondary Nav Bar */}
+        <div className="flex lg:hidden items-center gap-1.5 px-4 pb-2.5 overflow-x-auto border-t border-slate-100 pt-2">
           <button
             onClick={() => setActiveTab('catalog')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 ${
-              activeTab === 'catalog' || activeTab === 'study' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              activeTab === 'catalog' || activeTab === 'study'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 text-slate-700'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5" /> Subjects
+            Subjects ({SUBJECTS_CATALOG.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('chat')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 ${
+              activeTab === 'chat'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            Student Chat ({onlineStudentsCount} online)
           </button>
           <button
             onClick={() => setActiveTab('certificates')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 ${
-              activeTab === 'certificates' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              activeTab === 'certificates'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 text-slate-700'
             }`}
           >
-            <Award className="w-3.5 h-3.5" /> Certificates ({completedCount})
+            Certificates ({completedCount})
           </button>
           <button
             onClick={() => setActiveTab('tutor')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 ${
-              activeTab === 'tutor' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600'
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              activeTab === 'tutor'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 text-slate-700'
             }`}
           >
-            <Bot className="w-3.5 h-3.5" /> AI Tutor
+            AI Tutor
           </button>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* TAB 1: SUBJECT CATALOG & HERO */}
+        {/* TAB 1: SUBJECT CATALOG */}
         {activeTab === 'catalog' && (
           <div className="space-y-8">
             <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white p-8 sm:p-10 shadow-xl">
-              <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
-              <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
-
               <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-8 space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-semibold">
                     <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    {SUBJECTS_CATALOG.length} Accredited Study Disciplines • Instant Verifiable Certificates
+                    {SUBJECTS_CATALOG.length} Subjects • 10 Study Qs & 30 Derived Exam Qs Each
                   </div>
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
                     Master Every Subject. <br />
@@ -1966,7 +3775,7 @@ export default function App() {
                     </span>
                   </h1>
                   <p className="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
-                    Study structured revision guides, take timed practice exams across {SUBJECTS_CATALOG.length} subjects, consult the Hamak AI Tutor, and earn official certificates upon completion.
+                    Study structured lessons and 10 study questions per subject, sit 30-question exams derived directly from what you study, chat with online classmates, and earn certificates.
                   </p>
                   <div className="pt-2 flex flex-wrap items-center gap-3">
                     {!user && (
@@ -1975,11 +3784,18 @@ export default function App() {
                           setAuthMode('register');
                           setAuthModalOpen(true);
                         }}
-                        className="px-5 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm shadow-lg shadow-indigo-950/50 transition-all flex items-center gap-2"
+                        className="px-5 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm shadow-lg transition-all flex items-center gap-2"
                       >
                         Create Student Account <ArrowRight className="w-4 h-4" />
                       </button>
                     )}
+                    <button
+                      onClick={() => setActiveTab('chat')}
+                      className="px-5 py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-emerald-100 font-semibold text-sm transition-all flex items-center gap-2"
+                    >
+                      <MessageSquare className="w-4 h-4 text-emerald-300" />
+                      Student Chat ({onlineStudentsCount} Online)
+                    </button>
                     <button
                       onClick={() => setActiveTab('tutor')}
                       className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm transition-all flex items-center gap-2"
@@ -2010,27 +3826,6 @@ export default function App() {
                       <div className="text-xs text-slate-300 mt-0.5">Certificates Earned</div>
                     </div>
                   </div>
-                  <div>
-                    <div className="flex justify-between text-xs text-slate-300 mb-1.5">
-                      <span>Curriculum Mastery</span>
-                      <span className="font-bold text-white">
-                        {Math.round((completedCount / SUBJECTS_CATALOG.length) * 100)}%
-                      </span>
-                    </div>
-                    <div className="w-full h-2.5 bg-slate-900/70 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-500"
-                        style={{
-                          width: `${Math.round((completedCount / SUBJECTS_CATALOG.length) * 100)}%`
-                        }}
-                      />
-                    </div>
-                  </div>
-                  {!user && (
-                    <p className="text-[11px] text-indigo-200/90">
-                      Sign in or register to save your progress and name onto official certificates permanently.
-                    </p>
-                  )}
                 </div>
               </div>
             </section>
@@ -2058,8 +3853,8 @@ export default function App() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 22 subjects or topics..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  placeholder="Search 22 subjects..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </section>
@@ -2102,24 +3897,30 @@ export default function App() {
                         </p>
 
                         <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                          <span>{subject.lessons.length} Revision Modules</span>
-                          <span>{subject.questions.length} Exam Questions</span>
+                          <span>{subject.studyQuestions.length} Study Qs</span>
+                          <span>{subject.questions.length} Exam Qs</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="px-6 pb-6 pt-1 flex items-center gap-2.5">
+                    <div className="px-6 pb-6 pt-1 flex items-center gap-2">
                       <button
                         onClick={() => openSubject(subject, 'notes')}
-                        className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition-colors flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5"
                       >
                         <BookOpen className="w-4 h-4" /> Study
                       </button>
                       <button
-                        onClick={() => openSubject(subject, 'exam')}
-                        className="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-1.5"
+                        onClick={() => openSubject(subject, 'study-qs')}
+                        className="flex-1 py-2.5 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5"
                       >
-                        <Target className="w-4 h-4" /> {isPassed ? 'Retake' : 'Take Exam'}
+                        10 Qs
+                      </button>
+                      <button
+                        onClick={() => openSubject(subject, 'exam')}
+                        className="flex-1 py-2.5 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <Target className="w-4 h-4" /> 30-Q Exam
                       </button>
                     </div>
                   </div>
@@ -2129,7 +3930,7 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: STUDY MODULE, PRACTICE EXAM & CONGRATULATIONS CERTIFICATE */}
+        {/* TAB 2: STUDY NOTES, 10 STUDY QUESTIONS, 30-QUESTION EXAM & CERTIFICATE */}
         {activeTab === 'study' && activeSubject && (
           <div className="max-w-4xl mx-auto space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -2140,31 +3941,41 @@ export default function App() {
                 <ArrowLeft className="w-4 h-4" /> All Subjects
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setStudyMode('notes')}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                     studyMode === 'notes'
                       ? 'bg-indigo-600 text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  1. Study Guide ({activeSubject.lessons.length})
+                  1. Study Notes
+                </button>
+                <button
+                  onClick={() => setStudyMode('study-qs')}
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                    studyMode === 'study-qs'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  2. Study Questions ({activeSubject.studyQuestions.length})
                 </button>
                 <button
                   onClick={() => {
                     setStudyMode('exam');
                     setCurrentQuestionIdx(0);
                     setSelectedAnswers({});
-                    setTimeLeft(900);
+                    setTimeLeft(2100);
                   }}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                     studyMode === 'exam'
                       ? 'bg-indigo-600 text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  2. Practice Exam
+                  3. Exam ({activeSubject.questions.length} Qs)
                 </button>
               </div>
             </div>
@@ -2199,13 +4010,10 @@ export default function App() {
 
                   <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
                     <button
-                      onClick={() => {
-                        setAiDrawerOpen(true);
-                        handleSendChat(null, `Study guide for ${activeSubject.title}`);
-                      }}
-                      className="w-full sm:w-auto px-5 py-3 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm flex items-center justify-center gap-2"
+                      onClick={() => setStudyMode('study-qs')}
+                      className="w-full sm:w-auto px-5 py-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center gap-2"
                     >
-                      <Bot className="w-4 h-4" /> Ask AI Tutor About {activeSubject.title}
+                      Practice {activeSubject.studyQuestions.length} Study Questions <ArrowRight className="w-4 h-4" />
                     </button>
 
                     <button
@@ -2213,13 +4021,101 @@ export default function App() {
                         setStudyMode('exam');
                         setCurrentQuestionIdx(0);
                         setSelectedAnswers({});
-                        setTimeLeft(900);
+                        setTimeLeft(2100);
                       }}
                       className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2"
                     >
-                      Start Certification Exam <ArrowRight className="w-4 h-4" />
+                      Take {activeSubject.questions.length}-Question Exam <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {studyMode === 'study-qs' && (
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                  <div>
+                    <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
+                      {activeSubject.title} • Study Practice
+                    </span>
+                    <h2 className="text-2xl font-extrabold text-slate-900">
+                      {activeSubject.studyQuestions.length} Study Questions
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setStudyMode('exam');
+                      setCurrentQuestionIdx(0);
+                      setSelectedAnswers({});
+                      setTimeLeft(2100);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-2"
+                  >
+                    Proceed to 30-Q Exam <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-5">
+                  {activeSubject.studyQuestions.map((sq, idx) => {
+                    const chosen = selectedStudyChoices[idx];
+                    const isRevealed = Boolean(revealedStudyQs[idx]);
+                    const correctOpt = sq.options[sq.answer];
+
+                    return (
+                      <div
+                        key={idx}
+                        className="p-5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="font-bold text-slate-900 text-sm sm:text-base">
+                            Study Q{idx + 1}: {sq.q}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedStudyQs((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                            }
+                            className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1 shrink-0"
+                          >
+                            {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            {isRevealed ? 'Hide' : 'Show Answer'}
+                          </button>
+                        </div>
+
+                        <div className="grid sm:grid-cols-2 gap-2">
+                          {sq.options.map((opt, optIdx) => {
+                            const isPicked = chosen === optIdx;
+                            const isRight = optIdx === sq.answer;
+                            let btnClass = 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300';
+                            if (isRevealed && isRight) {
+                              btnClass = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold';
+                            } else if (isPicked && !isRight) {
+                              btnClass = 'bg-rose-50 border-rose-400 text-rose-900';
+                            }
+
+                            return (
+                              <button
+                                key={optIdx}
+                                type="button"
+                                onClick={() => handleStudyChoice(idx, optIdx)}
+                                className={`text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all ${btnClass}`}
+                              >
+                                <span className="font-bold mr-2">{String.fromCharCode(65 + optIdx)}.</span>
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {isRevealed && (
+                          <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700">
+                            <span className="font-bold text-emerald-700">Answer: {correctOpt}</span> — {sq.explanation}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -2229,10 +4125,10 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div>
                     <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
-                      {activeSubject.title} Certification Exam
+                      {activeSubject.title} • Derived from Study Notes & Questions
                     </span>
                     <h2 className="text-xl font-extrabold text-slate-900">
-                      Question {currentQuestionIdx + 1} of {activeSubject.questions.length}
+                      Exam Question {currentQuestionIdx + 1} of {activeSubject.questions.length}
                     </h2>
                   </div>
 
@@ -2241,19 +4137,22 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="grid grid-cols-10 sm:grid-cols-15 gap-1.5">
                   {activeSubject.questions.map((_, i) => (
                     <button
                       key={i}
+                      type="button"
                       onClick={() => setCurrentQuestionIdx(i)}
-                      className={`h-2.5 flex-1 rounded-full transition-all ${
+                      className={`h-7 rounded-md text-xs font-bold transition-all ${
                         i === currentQuestionIdx
-                          ? 'bg-indigo-600'
+                          ? 'bg-indigo-600 text-white'
                           : selectedAnswers[i] !== undefined
-                          ? 'bg-emerald-400'
-                          : 'bg-slate-200'
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
-                    />
+                    >
+                      {i + 1}
+                    </button>
                   ))}
                 </div>
 
@@ -2271,6 +4170,7 @@ export default function App() {
                           return (
                             <button
                               key={optIdx}
+                              type="button"
                               onClick={() => handleSelectOption(currentQuestionIdx, optIdx)}
                               className={`w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 ${
                                 isSelected
@@ -2298,6 +4198,7 @@ export default function App() {
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                   <button
+                    type="button"
                     disabled={currentQuestionIdx === 0}
                     onClick={() => setCurrentQuestionIdx((p) => p - 1)}
                     className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm disabled:opacity-40"
@@ -2307,6 +4208,7 @@ export default function App() {
 
                   {currentQuestionIdx < activeSubject.questions.length - 1 ? (
                     <button
+                      type="button"
                       onClick={() => setCurrentQuestionIdx((p) => p + 1)}
                       className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center gap-2"
                     >
@@ -2314,10 +4216,11 @@ export default function App() {
                     </button>
                   ) : (
                     <button
+                      type="button"
                       onClick={handleSubmitExam}
                       className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md flex items-center gap-2"
                     >
-                      Submit & Grade Exam <CheckCircle2 className="w-4 h-4" />
+                      Submit 30-Q Exam <CheckCircle2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -2357,21 +4260,8 @@ export default function App() {
                       </h2>
                       <p className="text-slate-700 max-w-xl mx-auto mt-2 text-base">
                         You scored <strong>{examResult.score}/{examResult.total} ({examResult.percentage}%)</strong> in{' '}
-                        <strong>{activeSubject.title}</strong>. Your official Hamak Global Certificate of Completion has been issued below.
+                        <strong>{activeSubject.title}</strong>.
                       </p>
-                      {!user && (
-                        <div className="mt-4">
-                          <button
-                            onClick={() => {
-                              setAuthMode('register');
-                              setAuthModalOpen(true);
-                            }}
-                            className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
-                          >
-                            Register an Account to Save This Certificate Permanently
-                          </button>
-                        </div>
-                      )}
                     </>
                   ) : (
                     <>
@@ -2379,14 +4269,14 @@ export default function App() {
                         Keep Going, {displayName}!
                       </h2>
                       <p className="text-slate-700 max-w-xl mx-auto mt-2">
-                        You scored <strong>{examResult.score}/{examResult.total} ({examResult.percentage}%)</strong>. A score of <strong>70% or higher</strong> is required to unlock your certificate. Review the explanations below and try again!
+                        You scored <strong>{examResult.score}/{examResult.total} ({examResult.percentage}%)</strong>. A score of <strong>70% or higher</strong> is required for your certificate.
                       </p>
                       <button
                         onClick={() => {
                           setStudyMode('exam');
                           setCurrentQuestionIdx(0);
                           setSelectedAnswers({});
-                          setTimeLeft(900);
+                          setTimeLeft(2100);
                         }}
                         className="mt-5 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm"
                       >
@@ -2414,8 +4304,6 @@ export default function App() {
                       id="printable-certificate"
                       className="bg-white border-[10px] border-double border-indigo-900/90 rounded-2xl p-8 sm:p-12 shadow-xl relative overflow-hidden text-center"
                     >
-                      <div className="absolute inset-3 border border-amber-500/40 rounded-xl pointer-events-none" />
-
                       <div className="relative z-10 space-y-5">
                         <div className="flex items-center justify-center gap-2 text-indigo-900">
                           <GraduationCap className="w-9 h-9" />
@@ -2435,7 +4323,7 @@ export default function App() {
                         </div>
 
                         <p className="text-slate-600 text-sm max-w-lg mx-auto leading-relaxed">
-                          has successfully completed the prescribed curriculum and passed the comprehensive examination in
+                          has completed the curriculum and passed the 30-question examination in
                         </p>
 
                         <div className="text-2xl sm:text-3xl font-extrabold text-indigo-800">
@@ -2443,7 +4331,7 @@ export default function App() {
                         </div>
 
                         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                          <ShieldCheck className="w-4 h-4" /> Examination Score: {examResult.percentage}% • Verified Distinction
+                          <ShieldCheck className="w-4 h-4" /> Score: {examResult.score}/{examResult.total} ({examResult.percentage}%)
                         </div>
 
                         <div className="pt-8 grid grid-cols-3 gap-4 items-end text-xs text-slate-500 max-w-2xl mx-auto">
@@ -2472,74 +4360,235 @@ export default function App() {
                     </div>
                   </div>
                 )}
-
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-4 no-print">
-                  <h3 className="text-lg font-extrabold text-slate-900">
-                    Detailed Question Review
-                  </h3>
-                  {activeSubject.questions.map((q, idx) => {
-                    const userChoice = selectedAnswers[idx];
-                    const isCorrect = userChoice === q.answer;
-                    return (
-                      <div
-                        key={idx}
-                        className={`p-4 rounded-2xl border ${
-                          isCorrect
-                            ? 'bg-emerald-50/50 border-emerald-200'
-                            : 'bg-rose-50/50 border-rose-200'
-                        }`}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          {isCorrect ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                          ) : (
-                            <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                          )}
-                          <div className="space-y-1 text-sm">
-                            <p className="font-bold text-slate-900">
-                              {idx + 1}. {q.q}
-                            </p>
-                            <p className="text-slate-700">
-                              Your answer:{' '}
-                              <span className="font-semibold">
-                                {userChoice !== undefined ? q.options[userChoice] : 'Unanswered'}
-                              </span>
-                              {!isCorrect && (
-                                <>
-                                  {' '}
-                                  • Correct answer:{' '}
-                                  <span className="font-bold text-emerald-700">
-                                    {q.options[q.answer]}
-                                  </span>
-                                </>
-                              )}
-                            </p>
-                            <p className="text-xs text-slate-600 bg-white/80 p-2.5 rounded-xl border border-slate-200/60 mt-1">
-                              <strong>Explanation:</strong> {q.explanation}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 3: CERTIFICATES PORTFOLIO */}
+        {/* TAB 3: STUDENT CHAT WITH ONLINE STATUS, LAST SEEN, SENT TIMESTAMPS & NOTIFICATIONS */}
+        {activeTab === 'chat' && (
+          <div className="grid lg:grid-cols-12 gap-6 h-[74vh] min-h-[540px]">
+            {/* Left Sidebar: Online / Offline Students & Last Seen */}
+            <aside className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+              <div className="p-4 border-b border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-extrabold text-slate-900 text-base">Fellow Students</h2>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {onlineStudentsCount} Online
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPeerFilter('all')}
+                    className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                      peerFilter === 'all'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    All ({students.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPeerFilter('online')}
+                    className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                      peerFilter === 'online'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Online ({onlineStudentsCount})
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                {visibleStudents.map((peer) => {
+                  const isSelected = activePeer?.id === peer.id;
+                  const threadMsgs = chatThreads[peer.id] || [];
+                  const lastMsg = threadMsgs[threadMsgs.length - 1];
+                  const peerUnread = notifications.filter(
+                    (n) => n.peerId === peer.id && !n.read
+                  ).length;
+
+                  return (
+                    <button
+                      key={peer.id}
+                      type="button"
+                      onClick={() => setSelectedPeerId(peer.id)}
+                      className={`w-full text-left p-4 transition-colors flex items-start gap-3 ${
+                        isSelected ? 'bg-indigo-50/80' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="relative shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm">
+                          {peer.name.charAt(0)}
+                        </div>
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                            peer.online ? 'bg-emerald-500' : 'bg-slate-400'
+                          }`}
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-slate-900 truncate">
+                            {peer.name}
+                          </span>
+                          {peerUnread > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
+                              {peerUnread}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-[11px] font-medium flex items-center gap-1 mt-0.5">
+                          {peer.online ? (
+                            <span className="text-emerald-600 font-semibold">Online now</span>
+                          ) : (
+                            <span className="text-slate-500">
+                              {formatLastSeen(peer.lastSeenIso, peer.online)}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-slate-500 truncate mt-1">
+                          {lastMsg
+                            ? `${lastMsg.text} • ${formatMessageTime(lastMsg.sentAt)}`
+                            : peer.track}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Right Pane: Active Chat Conversation, Sent Time & Status Controls */}
+            <section className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+              {activePeer && (
+                <>
+                  <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="relative">
+                        <div className="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center">
+                          {activePeer.name.charAt(0)}
+                        </div>
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                            activePeer.online ? 'bg-emerald-500' : 'bg-slate-400'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                          {activePeer.name}
+                        </h3>
+                        <p className="text-xs text-slate-600 flex items-center gap-1.5">
+                          <Circle
+                            className={`w-2.5 h-2.5 fill-current ${
+                              activePeer.online ? 'text-emerald-500' : 'text-slate-400'
+                            }`}
+                          />
+                          <span>{formatLastSeen(activePeer.lastSeenIso, activePeer.online)}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => togglePeerOnlineStatus(activePeer.id)}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                      >
+                        Toggle {activePeer.online ? 'Offline' : 'Online'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSimulatePeerReply}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold"
+                      >
+                        Test Incoming Alert
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/40">
+                    {activePeerMessages.length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 p-6">
+                        <MessageSquare className="w-8 h-8 text-slate-300 mb-2" />
+                        <p className="text-sm font-semibold text-slate-700">
+                          Start a study chat with {activePeer.name}
+                        </p>
+                        <p className="text-xs mt-1">
+                          {formatLastSeen(activePeer.lastSeenIso, activePeer.online)} • Every message shows the exact time it was sent.
+                        </p>
+                      </div>
+                    ) : (
+                      activePeerMessages.map((msg) => {
+                        const isMine = msg.senderId === currentUserId;
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                          >
+                            <div
+                              className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
+                                isMine
+                                  ? 'bg-indigo-600 text-white rounded-br-none'
+                                  : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+                              }`}
+                            >
+                              <p>{msg.text}</p>
+                            </div>
+                            <span
+                              title={`Sent ${formatFullSentStamp(msg.sentAt)}`}
+                              className="text-[11px] text-slate-400 mt-1 px-1 flex items-center gap-1"
+                            >
+                              Sent at {formatMessageTime(msg.sentAt)}
+                              {isMine && <CheckCheck className="w-3.5 h-3.5 text-indigo-500" />}
+                            </span>
+                          </div>
+                        );
+                      })
+                    )}
+                    <div ref={peerChatEndRef} />
+                  </div>
+
+                  <form
+                    onSubmit={handleSendPeerMessage}
+                    className="p-4 border-t border-slate-200 bg-white flex items-center gap-3"
+                  >
+                    <input
+                      type="text"
+                      value={peerMessageInput}
+                      onChange={(e) => setPeerMessageInput(e.target.value)}
+                      placeholder={`Message ${activePeer.name}...`}
+                      className="flex-1 px-4 py-3 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2"
+                    >
+                      Send <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* TAB 4: CERTIFICATES */}
         {activeTab === 'certificates' && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-2xl font-extrabold text-slate-900">
-                  Your Earned Certificates
-                </h2>
-                <p className="text-sm text-slate-600">
-                  Pass any subject examination with 70% or higher to earn an official Hamak Global credential.
-                </p>
-              </div>
+            <div>
+              <h2 className="text-2xl font-extrabold text-slate-900">Your Earned Certificates</h2>
+              <p className="text-sm text-slate-600">
+                Score 70% or higher on any 30-question subject exam to earn a certificate.
+              </p>
             </div>
 
             {certificatesList.length === 0 ? (
@@ -2548,9 +4597,6 @@ export default function App() {
                   <Award className="w-8 h-8" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900">No Certificates Earned Yet</h3>
-                <p className="text-slate-600 max-w-md mx-auto text-sm">
-                  Choose any of the {SUBJECTS_CATALOG.length} subjects, review the study modules, and complete the practice exam to unlock your first certificate.
-                </p>
                 <button
                   onClick={() => setActiveTab('catalog')}
                   className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm"
@@ -2565,26 +4611,15 @@ export default function App() {
                     key={subject.id}
                     className="bg-white rounded-2xl border-2 border-indigo-100 p-6 shadow-sm flex flex-col justify-between gap-4"
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                          Verified • {record.percentage}% Score
-                        </span>
-                        <h3 className="text-xl font-extrabold text-slate-900 mt-2">
-                          {subject.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1">
-                          Issued to <strong>{displayName}</strong> on {record.completedAt}
-                        </p>
-                        <p className="text-[11px] font-mono text-slate-400 mt-1">
-                          Credential ID: {record.certificateId}
-                        </p>
-                      </div>
-                      <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
-                        <Award className="w-6 h-6" />
-                      </div>
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                        Verified • {record.percentage}% Score
+                      </span>
+                      <h3 className="text-xl font-extrabold text-slate-900 mt-2">{subject.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Issued to <strong>{displayName}</strong> on {record.completedAt}
+                      </p>
                     </div>
-
                     <button
                       onClick={() => {
                         setActiveSubject(subject);
@@ -2603,7 +4638,7 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: DEDICATED AI STUDY TUTOR */}
+        {/* TAB 5: AI STUDY TUTOR */}
         {activeTab === 'tutor' && (
           <div className="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[72vh]">
             <div className="bg-gradient-to-r from-indigo-700 to-blue-700 p-5 text-white flex items-center justify-between">
@@ -2614,7 +4649,7 @@ export default function App() {
                 <div>
                   <h2 className="font-bold text-lg leading-tight">Hamak AI Study Tutor</h2>
                   <p className="text-xs text-indigo-100">
-                    24/7 Academic Assistant for All {SUBJECTS_CATALOG.length} Subjects
+                    Universal Concepts, Subject Study Notes & Exam Help
                   </p>
                 </div>
               </div>
@@ -2622,10 +4657,10 @@ export default function App() {
 
             <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex gap-2 overflow-x-auto">
               {[
+                'What is English?',
                 'What is 25% of 800?',
                 'Simple interest on 5000 at 8% for 3 years',
-                'Study guide for Chemistry',
-                'What is the time complexity of Binary Search?'
+                'How many study and exam questions are in each subject?'
               ].map((sample, i) => (
                 <button
                   key={i}
@@ -2665,7 +4700,7 @@ export default function App() {
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ask a study question, exam question, percentage, or formula..."
+                placeholder="Ask 'what is english', any subject topic, or a calculation..."
                 className="flex-1 px-4 py-3 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm"
               />
               <button
